@@ -130,9 +130,3 @@ Schicht, die mit der Datenbank spricht.
   umformulieren (markiert mit TODO in `CategoryDetailScreen` / `CategoryViewModel`).
 - Weitere Kategorien oder Checklistenpunkte ergänzen.
 - UI-Tests (Compose Testing) für die wichtigsten Screens.
-
----
-
-## Lizenz
-
-Privates Projekt der Stadt Wuppertal – keine öffentliche Lizenz.
