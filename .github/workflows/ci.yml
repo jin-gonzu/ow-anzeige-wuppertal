@@ -31,7 +31,7 @@ jobs:
       # Richtet Gradle ein UND cached ~/.gradle – dadurch entfallen beim
       # nächsten Lauf die mehr-minütigen Dependency-Downloads.
       - name: Gradle einrichten (mit Dependency-Cache)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       # Auf ubuntu-latest ist das Android-SDK vorinstalliert, aber
       # ANDROID_HOME muss explizit gesetzt werden, sonst findet Gradle es nicht.
