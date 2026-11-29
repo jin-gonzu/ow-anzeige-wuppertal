@@ -1,0 +1,18 @@
+# .editorconfig – sorgt dafür, dass Android Studio ALLE Projektdateien als UTF-8
+# liest und speichert. Auf Windows ist sonst oft die ANSI-Codepage (windows-1252)
+# voreingestellt – dann würden Umlaute/ß beim Speichern beschädigt.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+trim_trailing_whitespace = true
+insert_final_newline = true
+
+[*.{kt,kts}]
+indent_style = space
+indent_size = 4
+
+[*.{xml,gradle}]
+indent_style = space
+indent_size = 4

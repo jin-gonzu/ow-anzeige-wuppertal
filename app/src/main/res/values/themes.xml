@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Theme für die Activity vor dem Compose-Aufbau (Compose zeichnet darüber). -->
+<resources>
+    <style name="Theme.OWAnzeige" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+</resources>
