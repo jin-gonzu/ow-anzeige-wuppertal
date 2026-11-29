@@ -1,14 +1,20 @@
 package de.owanzeige.app.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -19,6 +25,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +35,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -38,10 +47,14 @@ import java.io.File
 
 /**
  * Karte „Foto aufnehmen“ auf dem Kategorie-Detail-Screen:
- *  - Foto per Kamera-App schießen (ACTION_IMAGE_CAPTURE, Datei im app-privaten Cache),
+ *  - Foto per Kamera-App schießen (ACTION_IMAGE_CAPTURE, Datei im app-privaten
+ *    Dauerspeicher unter filesDir/tat_photos – überlebt auch Cache-Bereinigungen),
+ *  - ODER ein vorhandenes Bild aus der Galerie auswählen (Photo Picker, keine
+ *    Berechtigung nötig; das Bild wird in den app-privaten Dauerspeicher kopiert),
  *  - Foto lokal per ML Kit OCR auslesen (on-device – das Foto verlässt das Gerät nicht),
  *  - erkannte Tat-/Fahrzeugdaten heuristisch in editierbare Felder übernehmen.
  *
+ * Das Foto wird dauerhaft gespeichert, damit es später hochgeladen werden kann.
  * Die Erkennung ist best-effort: Der Nutzer prüft und korrigiert die Felder,
  * bevor sie im Portal-Screen kopiert/übernommen werden.
  */
@@ -53,13 +66,25 @@ fun PhotoCaptureCard(
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
 
-    // Uri für das nächste Foto (app-privater Cache + FileProvider).
+    // Uri für das nächste Kamera-Foto (app-privater Dauerspeicher + FileProvider).
     var photoUri by remember { mutableStateOf<Uri?>(null) }
     val takePicture = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) {
             photoUri?.let { viewModel.onPhotoTaken(it) }
+        }
+    }
+
+    // Photo Picker (Android-System-Galerie-Auswahl; braucht keine
+    // Storage-Berechtigung und respektiert die private Foto-Auswahl des Nutzers).
+    val pickImage = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            // Bild aus der Galerie in den app-privaten Dauerspeicher kopieren,
+            // damit es unabhängig von der Galerie dauerhaft verfügbar ist.
+            viewModel.onPhotoPicked(uri)
         }
     }
 
@@ -72,21 +97,24 @@ fun PhotoCaptureCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Foto aufnehmen (Tat-/Fahrzeugdaten)",
+                text = "Foto aufnehmen oder auswählen (Tat-/Fahrzeugdaten)",
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = "Fotografieren Sie das Fahrzeug. Der Text wird lokal auf dem Gerät per OCR " +
-                        "erkannt (Kennzeichen, Hersteller, Farbe); Adresse und Zeitpunkt der Tat " +
+                text = "Fotografieren Sie das Fahrzeug oder wählen Sie ein vorhandenes Bild " +
+                        "aus der Galerie. Der Text wird lokal auf dem Gerät per OCR erkannt " +
+                        "(Kennzeichen, Hersteller, Farbe); Adresse und Zeitpunkt der Tat " +
                         "kommen aus den Foto-Metadaten (GPS, Aufnahmezeit). Bitte danach prüfen " +
-                        "und korrigieren. Das Foto bleibt in der App gespeichert.",
+                        "und korrigieren. Das Foto bleibt dauerhaft in der App gespeichert.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Button(
                 onClick = {
-                    val dir = File(context.cacheDir, "tat_photos").apply { mkdirs() }
+                    // Dauerspeicher statt Cache: Das Foto muss später hochgeladen
+                    // werden können und darf nicht vom System gelöscht werden.
+                    val dir = File(context.filesDir, "tat_photos").apply { mkdirs() }
                     val file = File.createTempFile("tat_", ".jpg", dir)
                     val uri = FileProvider.getUriForFile(
                         context,
@@ -102,6 +130,47 @@ fun PhotoCaptureCard(
                 Text(
                     text = if (state.photoFileName.isBlank()) "Foto aufnehmen" else "Neues Foto aufnehmen",
                     modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+
+            // Galerie-Auswahl: Das Original bleibt in der Galerie, die Kopie liegt
+            // im app-privaten Dauerspeicher (Datenschutz: alles bleibt lokal).
+            OutlinedButton(
+                onClick = {
+                    pickImage.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
+                Text(
+                    text = "Bild aus der Galerie auswählen",
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+
+            // Vorschau des gespeicherten Fotos – zeigt dem Nutzer, dass das Bild
+            // dauerhaft vorliegt und später hochgeladen werden kann.
+            val photoFile = remember(state.photoFileName) {
+                viewModel.photoFileFor(state.photoFileName)
+            }
+            photoFile?.let { file ->
+                val preview = remember(file) { decodeScaledBitmap(file, maxDim = 1024) }
+                preview?.let { bmp ->
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = "Gespeichertes Tat-Foto",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(180.dp)
+                    )
+                }
+                Text(
+                    text = "Foto gespeichert: ${file.name}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
@@ -132,6 +201,30 @@ fun PhotoCaptureCard(
             TatField("Tatbestand", state.tatbestand, viewModel::onTatbestandChange, minLines = 2)
         }
     }
+}
+
+/**
+ * Dekodiert ein Foto speicherschonend für die Vorschau: Erst werden nur die
+ * Bildmaße gelesen (inJustDecodeBounds), dann wird die eigentliche Dekodierung
+ * per inSampleSize so verkleinert, dass die längste Seite maxDim Pixel nicht
+ * überschreitet. Verhindert Out-of-Memory bei großen Kamera-Fotos.
+ *
+ * @param file   die Bilddatei im app-privaten Dauerspeicher
+ * @param maxDim maximale Kantenlänge der dekodierten Vorschau in Pixeln
+ * @return skaliertes Bitmap oder null, falls die Datei nicht lesbar ist
+ */
+private fun decodeScaledBitmap(file: File, maxDim: Int): Bitmap? {
+    if (!file.exists()) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    var sample = 1
+    while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
+        sample *= 2
+    }
+    return BitmapFactory.decodeFile(
+        file.absolutePath,
+        BitmapFactory.Options().apply { inSampleSize = sample }
+    )
 }
 
 /**
@@ -224,7 +317,7 @@ private fun TatbestandDropdown(
             // Eigener Text: wenn nichts passt, kann die Eingabe direkt übernommen werden.
             if (query.isNotBlank() && filtered.isEmpty()) {
                 DropdownMenuItem(
-                    text = { Text("„$query“ als eigenen Text übernehmen") },
+                    text = { Text("„${query}“ als eigenen Text übernehmen") },
                     onClick = {
                         onSelect(query)
                         expanded = false
