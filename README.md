@@ -54,6 +54,13 @@ app/src/main/java/de/owanzeige/app/
   1→2). Im Portal-Screen zeigt eine Zeugendaten-Karte jedes Feld einzeln mit eigenem
   Kopier-Button, damit die Werte 1:1 in die Einzelfelder der Seite „Zeugendaten“ im
   offiziellen Formular übernommen werden können (plus „Alle kopieren“ mit/ohne Umlaute).
+- **Foto → Tat-/Fahrzeugdaten (OCR):** Auf dem Kategorie-Detail-Screen kann ein Foto
+  aufgenommen werden (Kamera-App, Datei im app-privaten Cache via FileProvider). ML Kit
+  liest den Text **on-device** aus (keine Nutzerdaten verlassen das Gerät) und
+  `OcrParser` befüllt heuristisch editierbare Felder (Adresse der Tat, Zeitpunkt/Zeitraum,
+  2× Fehler mit Datum/Uhrzeit, Fahrzeugart, Hersteller, Farbe, Kennzeichen, Tatbestand) –
+  der Nutzer prüft/korrigiert. Gespeichert in Room (`tat_data`, Migration 2→3); im
+  Portal-Screen als eigene Pager-Karte mit Kopier-Buttons je Feld und „Automatisch Füllen“-Support.
 - **Portal-Screen:** WebView (JavaScript an, Safe Browsing an) mit dem Direkteinstieg
   `https://serviceportal.wuppertal.de/home/-/egov-ws/fs/3232/3271` (URL hinter dem Button
   der Dienstleistungsseite 3232; leitet auf das eigentliche Formular weiter und startet
@@ -65,9 +72,10 @@ app/src/main/java/de/owanzeige/app/
 - **Notizen im Portal-Screen:** Oberhalb der WebView zeigt eine einklappbare Karte die
   lokal gespeicherten Angaben (abgehakte Punkte, Notizen, Freitext) mit „Alles kopieren“
   (Zwischenablage), „Ohne Umlaute kopieren (ß → ss, ä → ae …)“ und „Teilen“. Das Formular
-  wird bewusst NICHT per JavaScript automatisch gefüllt – die Feldnamen des Stadt-Formulars
-  sind sitzungsabhängig, und die App soll keine Daten automatisiert an ein fremdes Formular
-  übergeben.
+  wird nie automatisch befüllt oder abgeschickt; auf einer „Zeugendaten“-Seite wird ein
+  Button „Automatisch Füllen“ injiziert, erst dessen Klick befüllt die Felder best-effort
+  per Feld-Heuristik (zusätzlich manuell über „Ins Formular übernehmen“ in der App). Die
+  Feldnamen des Stadt-Formulars sind sitzungsabhängig, der Nutzer prüft und sendet manuell ab.
 - **Encoding:** Alle Projektdateien sind UTF-8 (`.editorconfig` mit `charset = utf-8`,
   `file.encoding=UTF-8` in gradle.properties, `compileOptions.encoding = "UTF-8"`), damit
   Umlaute/ß in Android Studio und im Build korrekt bleiben.

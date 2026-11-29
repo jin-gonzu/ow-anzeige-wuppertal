@@ -55,7 +55,15 @@ app/src/main/java/de/owanzeige/app/
 ## Wichtige Regeln
 
 - Niemals Daten an externe Server senden – die App ist bewusst offline/lokal.
-- Das Stadt-Formular wird **nicht** per JavaScript automatisch befüllt (Feldnamen
-  sind sitzungsabhängig). Kopieren erfolgt manuell über die Zwischenablage.
+  Ausnahme ohne Nutzerdaten: Das ML-Kit-OCR-Modell wird beim ersten Einsatz einmalig
+  heruntergeladen; Fotos werden ausschließlich **on-device** per ML Kit analysiert und
+  verlassen das Gerät nicht (app-privater Cache + Room). OCR-Ergebnisse sind best-effort
+  und werden dem Nutzer vor der Übernahme als editierbare Felder zur Prüfung angezeigt.
+- Das Stadt-Formular wird **niemals automatisch befüllt oder abgeschickt**. Per
+  JavaScript wird auf einer „Zeugendaten“-Seite nur ein Button „Automatisch Füllen“
+  injiziert; erst der Klick des Nutzers darauf befüllt die Felder best-effort über
+  Feld-Heuristiken (nie feste sitzungsabhängige Feldnamen, siehe
+  `util/FormFillHelper.kt`). Der Nutzer prüft die Felder und sendet manuell ab.
+  Kopieren über die Zwischenablage bleibt die manuelle Fallback-Variante.
 - Vor dem Commit: Build muss mit `./gradlew :app:assembleDebug` fehlerfrei durchlaufen.
 - `.editorconfig` und UTF-8-Einstellungen nicht ändern – sonst werden Umlaute beschädigt.

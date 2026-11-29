@@ -36,13 +36,16 @@ enum class CategoryIcon {
  * @param beschreibung     kurze Erklärung für das Grid auf dem StartScreen
  * @param icon             Icon-Schlüssel (siehe [CategoryIcon])
  * @param checklistPunkte  Angaben/Belege, die für die Anzeige nützlich sind (Checkliste im Detail-Screen)
+ * @param aktiv            true = Kategorie ist fertig und kann geöffnet werden; false = wird auf dem
+ *                         StartScreen abgegrenzt (grau, „In Vorbereitung“) und ist nicht anklickbar
  */
 data class Category(
     val id: String,
     val titel: String,
     val beschreibung: String,
     val icon: CategoryIcon,
-    val checklistPunkte: List<String>
+    val checklistPunkte: List<String>,
+    val aktiv: Boolean = false
 )
 
 /**

@@ -1,0 +1,307 @@
+package de.owanzeige.app.ui.components
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import de.owanzeige.app.data.TatbestandCatalog
+import de.owanzeige.app.viewmodel.TatDataViewModel
+import java.io.File
+
+/**
+ * Karte „Foto aufnehmen“ auf dem Kategorie-Detail-Screen:
+ *  - Foto per Kamera-App schießen (ACTION_IMAGE_CAPTURE, Datei im app-privaten Cache),
+ *  - Foto lokal per ML Kit OCR auslesen (on-device – das Foto verlässt das Gerät nicht),
+ *  - erkannte Tat-/Fahrzeugdaten heuristisch in editierbare Felder übernehmen.
+ *
+ * Die Erkennung ist best-effort: Der Nutzer prüft und korrigiert die Felder,
+ * bevor sie im Portal-Screen kopiert/übernommen werden.
+ */
+@Composable
+fun PhotoCaptureCard(
+    categoryId: String,
+    viewModel: TatDataViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val state by viewModel.uiState.collectAsState()
+
+    // Uri für das nächste Foto (app-privater Cache + FileProvider).
+    var photoUri by remember { mutableStateOf<Uri?>(null) }
+    val takePicture = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) {
+            photoUri?.let { viewModel.onPhotoTaken(it) }
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Foto aufnehmen (Tat-/Fahrzeugdaten)",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "Fotografieren Sie das Fahrzeug. Der Text wird lokal auf dem Gerät per OCR " +
+                        "erkannt (Kennzeichen, Hersteller, Farbe); Adresse und Zeitpunkt der Tat " +
+                        "kommen aus den Foto-Metadaten (GPS, Aufnahmezeit). Bitte danach prüfen " +
+                        "und korrigieren. Das Foto bleibt in der App gespeichert.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Button(
+                onClick = {
+                    val dir = File(context.cacheDir, "tat_photos").apply { mkdirs() }
+                    val file = File.createTempFile("tat_", ".jpg", dir)
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "de.owanzeige.app.fileprovider",
+                        file
+                    )
+                    photoUri = uri
+                    takePicture.launch(uri)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.PhotoCamera, contentDescription = null)
+                Text(
+                    text = if (state.photoFileName.isBlank()) "Foto aufnehmen" else "Neues Foto aufnehmen",
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+
+            if (state.status.isNotBlank()) {
+                Text(
+                    text = state.status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            // Editierbare Felder mit den erkannten Werten.
+            TatField("Adresse der Tat (Straße/Hausnr.)", state.adresse, viewModel::onAdresseChange)
+            // Datumsfeld als DateTime-Picker (kein Freitext). Tatzeit wird mit der
+            // Foto-Aufnahmezeit vorbefüllt und ist danach änderbar:
+            DateTimePickerField("Tatzeit (Feststellung)", state.tatzeit, viewModel::onTatzeitChange)
+            // Fahrzeugart als Dropdown:
+            FahrzeugArtDropdown(state.fahrzeugArt, viewModel::onFahrzeugArtChange)
+            TatField("Fahrzeughersteller", state.hersteller, viewModel::onHerstellerChange)
+            TatField("Farbe", state.farbe, viewModel::onFarbeChange)
+            TatField("Kennzeichen", state.kennzeichen, viewModel::onKennzeichenChange)
+            // Tatbestand: Katalog-Vorschläge (Dropdown) – Auswahl übernimmt einen
+            // Formulierungsvorschlag ins darunterliegende, weiterhin editierbare Feld.
+            TatbestandDropdown(
+                categoryId = categoryId,
+                onSelect = { viewModel.onTatbestandChange(it) }
+            )
+            TatField("Tatbestand", state.tatbestand, viewModel::onTatbestandChange, minLines = 2)
+        }
+    }
+}
+
+/**
+ * Filterbare Kombi-Box mit Tatbestand-Vorschlägen aus dem Katalog
+ * (TatbestandCatalog): Der Nutzer kann tippen (z. B. „Halteverbot“, „Zebrastreifen“)
+ * und die Liste filtert live auf passende Einträge (Titel/Beschreibung/Keywords).
+ * Auswahl übernimmt den Formulierungsvorschlag; der eigene Text kann ebenfalls
+ * übernommen werden.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TatbestandDropdown(
+    categoryId: String,
+    onSelect: (String) -> Unit
+) {
+    val eintraege = TatbestandCatalog.forCategory(categoryId)
+    if (eintraege.isEmpty()) return
+    var query by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+
+    // Live-Filter: Eingabe matcht Titel, Beschreibung oder Keywords.
+    val filtered = if (query.isBlank()) {
+        eintraege
+    } else {
+        eintraege.filter { e ->
+            e.titel.contains(query, ignoreCase = true) ||
+                    e.beschreibung.contains(query, ignoreCase = true) ||
+                    e.keywords.any { it.contains(query, ignoreCase = true) }
+        }
+    }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it }
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = {
+                query = it
+                expanded = true   // beim Tippen aufklappen
+            },
+            label = { Text("Tatbestand-Vorschlag (Katalog)") },
+            placeholder = { Text("z. B. Halteverbot, Zebrastreifen …") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            textStyle = MaterialTheme.typography.bodySmall,
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(MenuAnchorType.PrimaryEditable)
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            filtered.forEach { eintrag ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(
+                                text = if (eintrag.tbNr.isNotBlank()) {
+                                    "${eintrag.titel} (TBNR ${eintrag.tbNr})"
+                                } else {
+                                    eintrag.titel
+                                },
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            if (eintrag.sanktion.isNotBlank()) {
+                                Text(
+                                    text = "Sanktion: ${eintrag.sanktion}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (eintrag.erklärung.isNotBlank()) {
+                                Text(
+                                    text = eintrag.erklärung,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    },
+                    onClick = {
+                        onSelect(eintrag.vorschlagsText)
+                        query = eintrag.titel
+                        expanded = false
+                    }
+                )
+            }
+            // Eigener Text: wenn nichts passt, kann die Eingabe direkt übernommen werden.
+            if (query.isNotBlank() && filtered.isEmpty()) {
+                DropdownMenuItem(
+                    text = { Text("„$query“ als eigenen Text übernehmen") },
+                    onClick = {
+                        onSelect(query)
+                        expanded = false
+                    }
+                )
+            }
+            if (filtered.isEmpty() && query.isBlank()) {
+                DropdownMenuItem(
+                    text = { Text("Keine Vorschläge") },
+                    onClick = { }
+                )
+            }
+        }
+    }
+}
+
+/** Dropdown für die Fahrzeugart (statt Freitext). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FahrzeugArtDropdown(
+    value: String,
+    onChange: (String) -> Unit
+) {
+    val arten = listOf(
+        "PKW", "LKW", "Motorrad", "Motorroller", "Fahrrad",
+        "E-Scooter", "Bus", "Anhänger", "Sonstiges"
+    )
+    var expanded by remember { mutableStateOf(false) }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it }
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Fahrzeugart") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            textStyle = MaterialTheme.typography.bodySmall,
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor()
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            arten.forEach { art ->
+                DropdownMenuItem(
+                    text = { Text(art) },
+                    onClick = {
+                        onChange(art)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+/** Ein kompaktes, editierbares Textfeld für ein erkanntes Tat-Feld. */
+@Composable
+private fun TatField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    minLines: Int = 1
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        textStyle = MaterialTheme.typography.bodySmall,
+        singleLine = minLines == 1,
+        minLines = minLines,
+        modifier = Modifier.fillMaxWidth()
+    )
+}

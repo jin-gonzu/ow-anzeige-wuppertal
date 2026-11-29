@@ -81,6 +81,14 @@ dependencies {
     // Google Play Services Location: FusedLocationProviderClient für den Standort.
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
+    // ML Kit Texterkennung (OCR) – läuft komplett ON-DEVICE auf dem Gerät:
+    // Das Foto wird nicht an einen Server geschickt, nur das Modell wird beim
+    // ersten Einsatz einmalig von Google heruntergeladen (keine Nutzerdaten).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+
+    // EXIF-Metadaten des Fotos auslesen (GPS-Koordinaten, Aufnahmezeit) – lokal.
+    implementation("androidx.exifinterface:exifinterface:1.4.1")
+
     // Nur für die Vorschau in Android Studio (Debug-Builds).
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

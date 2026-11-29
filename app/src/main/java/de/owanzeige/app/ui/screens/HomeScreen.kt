@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -97,12 +98,36 @@ fun HomeScreen(
                 }
             }
 
-            // Eine Kachel pro Kategorie.
-            items(categories) { category ->
+            // Aktive Kategorien zuerst – nur diese navigieren weiter.
+            val aktiv = categories.filter { it.aktiv }
+            val inaktiv = categories.filter { !it.aktiv }
+            items(aktiv) { category ->
                 CategoryCard(
                     category = category,
                     onClick = { onCategoryClick(category.id) }
                 )
+            }
+
+            // Trennstrich + Ueberschrift, dann alle Kategorien "In Vorbereitung"
+            // (in der Kachel selbst steht kein Badge mehr, sie ist nur grau/deaktiviert).
+            if (inaktiv.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column(modifier = Modifier.padding(top = 8.dp)) {
+                        HorizontalDivider()
+                        Text(
+                            text = "In Vorbereitung",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                        )
+                    }
+                }
+                items(inaktiv) { category ->
+                    CategoryCard(
+                        category = category,
+                        onClick = { /* inaktiv: kein Navigieren */ }
+                    )
+                }
             }
 
             // Vorschau "Zuletzt bearbeitet", falls es Entwürfe gibt.

@@ -17,6 +17,8 @@ object CategoryCatalog {
             titel = "Falschparken",
             beschreibung = "z. B. auf Gehweg, Radweg oder in zweiter Reihe",
             icon = CategoryIcon.FALSCHPARKEN,
+            // aktuell die einzige fertige Kategorie – alle anderen sind inaktiv
+            aktiv = true,
             checklistPunkte = listOf(
                 "Kennzeichen des Fahrzeugs notieren",
                 "Farbe und Fahrzeugtyp aufschreiben",

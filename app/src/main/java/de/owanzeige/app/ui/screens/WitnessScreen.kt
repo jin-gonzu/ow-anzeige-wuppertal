@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.owanzeige.app.ui.components.DatePickerField
 import de.owanzeige.app.util.DateFormatter
 import de.owanzeige.app.viewmodel.WitnessViewModel
 
@@ -109,13 +110,11 @@ fun WitnessScreen(
                     // Alle Felder erlauben beliebige Zeichen (inkl. Umlaute und ß) –
                     // es gibt keine Zeicheneinschränkung, damit z. B. „Köln“ oder
                     // „Musterstraße“ problemlos eingetragen werden können.
-                    OutlinedTextField(
+                    // Geburtsdatum als Datum-Picker (kein Freitext):
+                    DatePickerField(
+                        label = "Geburtsdatum",
                         value = state.geburtsdatum,
-                        onValueChange = { viewModel.onGeburtsdatumChange(it) },
-                        label = { Text("Geburtsdatum") },
-                        placeholder = { Text("TT.MM.JJJJ") },
-                        supportingText = { Text("Format: TT.MM.JJJJ") },
-                        singleLine = true,
+                        onChange = { viewModel.onGeburtsdatumChange(it) },
                         modifier = Modifier.fillMaxWidth()
                     )
 

@@ -6,9 +6,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import de.owanzeige.app.data.CategoryCatalog
 import de.owanzeige.app.data.local.DraftEntity
+import de.owanzeige.app.data.local.TatDataEntity
 import de.owanzeige.app.data.local.WitnessEntity
 import de.owanzeige.app.data.model.Category
 import de.owanzeige.app.data.repository.DraftRepository
+import de.owanzeige.app.data.repository.TatDataRepository
 import de.owanzeige.app.data.repository.WitnessRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,7 @@ class PortalViewModel(
 
     private val repository = DraftRepository.get(application)
     private val witnessRepository = WitnessRepository.get(application)
+    private val tatDataRepository = TatDataRepository.get(application)
 
     private val categoryId: String = savedStateHandle["categoryId"] ?: ""
 
@@ -48,6 +51,15 @@ class PortalViewModel(
     /** Die gespeicherten Zeugendaten (null, wenn noch nichts erfasst wurde). */
     val witness: StateFlow<WitnessEntity?> =
         witnessRepository.observeWitness()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = null
+            )
+
+    /** Die Tat-/Fahrzeugdaten aus dem Foto-OCR zu dieser Kategorie (null, wenn keins). */
+    val tatData: StateFlow<TatDataEntity?> =
+        tatDataRepository.observe(categoryId.ifBlank { "__unbekannt__" })
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- App-privater Cache-Ordner für die Tat-Fotos. -->
+    <cache-path name="tat_photos" path="tat_photos/" />
+</paths>

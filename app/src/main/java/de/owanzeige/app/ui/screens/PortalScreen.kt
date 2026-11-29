@@ -2,6 +2,7 @@ package de.owanzeige.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -40,11 +41,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
+import de.owanzeige.app.data.local.hasAnyData
 import de.owanzeige.app.ui.components.CardPager
 import de.owanzeige.app.ui.components.DisclaimerCard
 import de.owanzeige.app.ui.components.NotesCard
+import de.owanzeige.app.ui.components.TatDataCard
 import de.owanzeige.app.ui.components.WitnessCard
 import de.owanzeige.app.util.Constants
+import de.owanzeige.app.util.FormFillHelper
 import de.owanzeige.app.viewmodel.PortalViewModel
 
 /**
@@ -60,12 +64,13 @@ import de.owanzeige.app.viewmodel.PortalViewModel
  * 3. Seite Notizen (NotesCard) mit Kopier- und Teilen-Funktion – der Nutzer kopiert
  * die Angaben und fügt sie selbst ein.
  *
- * HINWEIS: Das Formular wird NICHT automatisch per JavaScript gefüllt
- * (webView.evaluateJavascript(...)). Gründe: Die Feldnamen des städtischen
- * Formulars sind sitzungsabhängig und können sich jederzeit ändern (die Stadt
- * warnt ausdrücklich vor automatisierten Zugriffen bzw. Bookmarks auf
- * Formular-Links), und die App soll keine Daten automatisiert an ein
- * fremdes Formular übergeben.
+ * HINWEIS: Das Formular wird NIEMALS automatisch befüllt oder abgeschickt. Beim Laden
+ * einer Seite mit „Zeugendaten“-Kasten (onPageFinished) wird per JavaScript nur ein
+ * Button „Automatisch Füllen“ injiziert (siehe FormFillHelper); erst der Klick des
+ * Nutzers darauf befüllt die Felder best-effort über Feld-Heuristiken – nie über feste
+ * sitzungsabhängige Feldnamen (die können sich jederzeit ändern; die Stadt warnt
+ * ausdrücklich vor automatisierten Zugriffen bzw. Bookmarks auf Formular-Links).
+ * Der Nutzer prüft und sendet manuell ab.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,23 +84,87 @@ fun PortalScreen(
     // Referenz auf die WebView, damit wir sie beim Verlassen des Screens aufräumen.
     var webView by remember { mutableStateOf<AndroidWebView?>(null) }
 
-    // Kategorie + gespeicherter Entwurf (Notizen) + Zeugendaten für die Karten.
+    // Kategorie + gespeicherter Entwurf (Notizen) + Zeugendaten + Tatdaten für die Karten.
     val category = viewModel.category
     val draft by viewModel.draft.collectAsState()
     val witness by viewModel.witness.collectAsState()
+    val tatData by viewModel.tatData.collectAsState()
     var notesExpanded by remember { mutableStateOf(true) }
     var witnessExpanded by remember { mutableStateOf(true) }
+    var tatExpanded by remember { mutableStateOf(true) }
+
+    /**
+     * Halbautomatisches Befüllen der Zeugendaten-Felder im aktuell geladenen
+     * Formular der Stadt (best effort über Feld-Heuristiken, siehe FormFillHelper).
+     * Es wird NIEMALS automatisch abgeschickt – der Nutzer prüft und sendet selbst.
+     */
+    fun fillWitnessIntoForm() {
+        val w = witness ?: return
+        if (!w.hasAnyData() && tatData?.hasAnyData() != true) return
+        // Kategorie-Titel (z. B. "Falschparken") wird mitgegeben: Tatdaten duerfen nur
+        // auf die Formularseite mit diesem Titel (und dort nicht im Zeugen-Kasten).
+        val script = FormFillHelper.buildFillScript(w, tatData, category?.titel)
+        webView?.evaluateJavascript(script) { result ->
+            // Rückgabe des Skripts: "<Anzahl>|<keys>" (als JSON-String verpackt).
+            val cleaned = result?.trim()?.trim('"') ?: ""
+            val count = cleaned.substringBefore('|').toIntOrNull() ?: 0
+            val msg = if (count > 0) {
+                "Halbautomatisch $count Feld(er) übernommen – bitte im Formular prüfen!"
+            } else {
+                "Keine passenden Felder gefunden – bitte über die Kopier-Buttons manuell eintragen."
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // Merkt sich die zuletzt injizierte URL (nicht jede Seite doppelt).
+    var lastInjectedUrl by remember { mutableStateOf<String?>(null) }
+
+    /**
+     * Injiziert auf einer Seite mit „Zeugendaten“-Kasten einen Button
+     * „Automatisch Füllen“ in den Kasten (best-effort, siehe FormFillHelper).
+     * Erst wenn der Nutzer diesen Button IM FORMULAR klickt, werden die Daten
+     * eingefügt – niemals automatisches Befüllen oder Absenden!
+     * Das metaform rendert dynamisch – deshalb kurz verzögert ausführen.
+     */
+    fun injectAutoFillButton(view: WebView?, url: String?) {
+        val w = witness ?: return
+        if (!w.hasAnyData() && tatData?.hasAnyData() != true) return
+        if (url != null && url == lastInjectedUrl) return
+        lastInjectedUrl = url
+        view?.postDelayed({
+            view.evaluateJavascript(FormFillHelper.buildInjectButtonScript(w, tatData, category?.titel)) { result ->
+                val cleaned = result?.trim()?.trim('"') ?: ""
+                if (cleaned.startsWith("ok")) {
+                    Toast.makeText(
+                        context,
+                        "Button „Automatisch Füllen“ wurde ins Formular eingefügt.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }, 1500)
+    }
 
     // Seiten des Karten-Pagers über der WebView (per „Zurück“/„Weiter“ blätterbar).
     // Weitere Karten einfach als weitere Seite in diese Liste ergänzen:
-    // 1. Seite Disclaimer/Datenschutz, 2. Seite Zeugendaten, 3. Seite Notizen.
+    // 1. Disclaimer/Datenschutz, 2. Zeugendaten, 3. Tat-/Fahrzeugdaten, 4. Notizen.
     val cardPages: List<@Composable () -> Unit> = buildList {
         add { DisclaimerCard() }
         add {
             WitnessCard(
                 witness = witness,
                 expanded = witnessExpanded,
-                onToggle = { witnessExpanded = !witnessExpanded }
+                onToggle = { witnessExpanded = !witnessExpanded },
+                onAutoFill = { fillWitnessIntoForm() }
+            )
+        }
+        add {
+            TatDataCard(
+                tatData = tatData,
+                expanded = tatExpanded,
+                onToggle = { tatExpanded = !tatExpanded },
+                onAutoFill = { fillWitnessIntoForm() }
             )
         }
         category?.let { cat ->
@@ -200,6 +269,14 @@ fun PortalScreen(
                     AndroidWebView(ctx).apply {
                         webView = this
                         webViewClient = object : WebViewClient() {
+                            // Sobald eine Seite fertig geladen ist: auf einer
+                            // „Zeugendaten“-Seite den Button „Automatisch Füllen"
+                            // injizieren. Erst der Klick darauf befüllt die Felder!
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                super.onPageFinished(view, url)
+                                injectAutoFillButton(view, url)
+                            }
+
                             // Nur http/https bleibt in der WebView; externe Schemata
                             // (z. B. tel:, mailto:) öffnen wir über einen Intent.
                             override fun shouldOverrideUrlLoading(

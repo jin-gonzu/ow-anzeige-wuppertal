@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -15,11 +16,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -43,6 +46,7 @@ fun WitnessCard(
     witness: WitnessEntity?,
     expanded: Boolean,
     onToggle: () -> Unit,
+    onAutoFill: () -> Unit = {},   // halbautomatisches Befüllen des Formulars (best effort)
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -71,10 +75,14 @@ fun WitnessCard(
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
-                IconButton(onClick = onToggle) {
+                IconButton(
+                    onClick = onToggle,
+                    modifier = Modifier.size(32.dp)
+                ) {
                     Icon(
                         imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = "Zeugendaten ein-/ausklappen"
+                        contentDescription = "Zeugendaten ein-/ausklappen",
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
@@ -113,14 +121,18 @@ fun WitnessCard(
                                 modifier = Modifier.weight(1f)
                             )
                             if (value.isNotBlank()) {
+                                // Kompakter Kopier-Button (kleiner als die 48-dp-Standards)
+                                // damit die Karte insgesamt flacher wird.
                                 IconButton(
                                     onClick = {
                                         ClipboardHelper.copy(context, value, "Zeuge: $label")
-                                    }
+                                    },
+                                    modifier = Modifier.size(28.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Filled.ContentCopy,
-                                        contentDescription = "$label kopieren"
+                                        contentDescription = "$label kopieren",
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }
@@ -129,9 +141,26 @@ fun WitnessCard(
                 }
 
                 if (witness != null && witness.hasAnyData()) {
+                    // Halbautomatisch: versucht die Felder der aktuell geladenen
+                    // Formularseite per Heuristik zu befüllen (best effort) – der
+                    // Nutzer prüft danach selbst und sendet manuell ab.
+                    OutlinedButton(
+                        onClick = onAutoFill,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    ) {
+                        Icon(Icons.Filled.AutoFixHigh, contentDescription = null)
+                        Text(
+                            "Ins Formular übernehmen (halbautomatisch)",
+                            modifier = Modifier.padding(start = 6.dp)
+                        )
+                    }
                     Text(
                         text = "Tipp: Jedes Feld hat rechts ein eigenes Kopiersymbol – so landet " +
-                                "der Wert direkt im passenden Einzelfeld der Seite „Zeugendaten“.",
+                                "der Wert direkt im passenden Einzelfeld der Seite „Zeugendaten“. " +
+                                "Beim halbautomatischen Übernehmen bitte prüfen, ob alle Felder " +
+                                "korrekt befüllt wurden.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)
