@@ -4,7 +4,7 @@ Native Android-App (Kotlin + Jetpack Compose / Material 3) zur Erfassung von
 Ordnungswidrigkeiten bei der Stadt Wuppertal – als strukturierte Vorbereitung für die
 Online-Anzeige im offiziellen Serviceportal der Stadt.
 
-**App-ID:** `de.owanzeige.app` · **minSdk 26** · **target/compileSdk 35** · **JDK 17** · **Gradle 8.10.2**
+**App-ID:** `de.owanzeige.app` · **minSdk 26** · **target/compileSdk 35** · **JDK 17** · **Gradle 9.6.0**
 
 > **Datenschutz-Grundsatz:** Alle Daten bleiben lokal auf dem Gerät (Room-Datenbank).
 > Die App übermittelt keine Daten an Dritte. Das offizielle Stadt-Formular wird nur in
@@ -56,7 +56,7 @@ Online-Anzeige im offiziellen Serviceportal der Stadt.
 |---|---|
 | JDK | 17 (z. B. `JAVA_HOME` setzen) |
 | Android Studio | aktuelle Stable (Ladybug oder neuer empfohlen) |
-| Gradle | 8.10.2 (Wrapper, wird automatisch geladen) |
+| Gradle | 9.6.0 (Wrapper, wird automatisch geladen) |
 | Android SDK | compileSdk / targetSdk 35, minSdk 26 |
 
 ---
@@ -121,12 +121,3 @@ Schicht, die mit der Datenbank spricht.
 - **Encoding:** Alle Projektdateien sind UTF-8 (`.editorconfig` mit `charset = utf-8`,
   `file.encoding=UTF-8` in `gradle.properties`, `compileOptions.encoding = "UTF-8"`),
   damit Umlaute und ß im Build korrekt bleiben.
-
----
-
-## Roadmap / TODOs
-
-- Freitext-Beschreibung per LLM-API in eine strukturierte Vorfallbeschreibung
-  umformulieren (markiert mit TODO in `CategoryDetailScreen` / `CategoryViewModel`).
-- Weitere Kategorien oder Checklistenpunkte ergänzen.
-- UI-Tests (Compose Testing) für die wichtigsten Screens.

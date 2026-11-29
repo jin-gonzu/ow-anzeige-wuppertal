@@ -11,7 +11,7 @@ Ordnungswidrigkeiten bei der Stadt Wuppertal.
 | minSdk | 26 |
 | target / compileSdk | 35 |
 | JDK | 17 |
-| Gradle Wrapper | 8.10.2 |
+| Gradle Wrapper | 9.6.0 |
 | Sprache | Kotlin (offizieller Code-Stil) |
 | UI | Jetpack Compose + Material 3 |
 
