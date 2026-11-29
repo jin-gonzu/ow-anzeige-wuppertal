@@ -1,86 +1,138 @@
 # OW-Anzeige Wuppertal
 
-Native Android-App (Kotlin + Jetpack Compose / Material 3) als Vorbereitung für eine
-Online-Anzeige von Ordnungswidrigkeiten bei der Stadt Wuppertal.
+Native Android-App (Kotlin + Jetpack Compose / Material 3) zur Erfassung von
+Ordnungswidrigkeiten bei der Stadt Wuppertal – als strukturierte Vorbereitung für die
+Online-Anzeige im offiziellen Serviceportal der Stadt.
 
-**App-ID:** `de.owanzeige.app` · **minSdk 26** · **target/compileSdk 35**
+**App-ID:** `de.owanzeige.app` · **minSdk 26** · **target/compileSdk 35** · **JDK 17** · **Gradle 8.10.2**
 
-> **Datenschutz:** Die App übermittelt keine Daten an Dritte. Alle Eingaben
-> (Checkliste, Notizen, Freitext) werden lokal auf dem Gerät in einer Room-Datenbank
-> gespeichert. Das offizielle Formular der Stadt wird nur in einer WebView angezeigt –
-> das Ausfüllen und Absenden erfolgt manuell durch den Nutzer im Serviceportal.
+> **Datenschutz-Grundsatz:** Alle Daten bleiben lokal auf dem Gerät (Room-Datenbank).
+> Die App übermittelt keine Daten an Dritte. Das offizielle Stadt-Formular wird nur in
+> einer WebView angezeigt – Ausfüllen und Absenden erfolgt immer manuell durch den Nutzer.
 
-## In Android Studio öffnen
-
-1. Android Studio starten → **File → Open …** → Ordner
-   `G:\Software Development\OW-Wuppertal` wählen.
-2. Gradle synchronisiert automatisch (Wrapper: Gradle 8.10.2, wird lokal cached).
-3. Run-Konfiguration **app** wählen und auf dem Emulator oder Gerät starten
-   (Run ▶). Zum Bauen auf der Kommandozeile:
-   `./gradlew :app:assembleDebug` (JDK 17 erforderlich, z. B. `JAVA_HOME` setzen).
-
-## Aufbau (MVVM)
-
-```
-app/src/main/java/de/owanzeige/app/
-├── MainActivity.kt               Einstiegspunkt, setzt Compose-Theme + Navigation
-├── data/
-│   ├── CategoryCatalog.kt        alle 18 Kategorien mit Checklistenpunkten (statisch)
-│   ├── model/Category.kt         Datenklassen (Category, CategoryIcon, DraftUiModel)
-│   ├── local/                    Room: DraftEntity, DraftDao, WitnessEntity, WitnessDao, AppDatabase
-│   └── repository/               DraftRepository, WitnessRepository – einzige Stellen, die mit der DB sprechen
-├── viewmodel/                    HomeViewModel, CategoryViewModel, DraftsViewModel, PortalViewModel, WitnessViewModel
-├── ui/
-│   ├── screens/                  HomeScreen (Grid), CategoryDetailScreen,
-│   │                             DraftsScreen (Verlauf), WitnessScreen (Zeugendaten),
-│   │                             PortalScreen (WebView)
-│   ├── components/               CategoryCard, ChecklistItemRow, LocationCard, CategoryIcon
-│   ├── navigation/AppNavGraph.kt Routen: home, detail/{categoryId}, drafts, portal
-│   └── theme/                    Material-3-Theme (Wuppertal-Grün, Material You ab API 31)
-└── util/                         Constants (Portal-URL), LocationHelper, DateFormatter
-```
+---
 
 ## Funktionen
 
-- **StartScreen:** 2-spaltiges Grid mit allen 18 Kategorien (Icon + Kurzerklärung)
-  plus Vorschau der zuletzt bearbeiteten Entwürfe.
-- **Kategorie-Detail:** Checkliste (abhaken + speichern), Textnotizen,
-  Freitext-Beschreibung, Standorterfassung, Button zum Portal.
-- **Standort:** `ACCESS_FINE_LOCATION` per `rememberLauncherForActivityResult`,
+- **StartScreen** – 2-spaltiges Grid mit allen 18 Verstoß-Kategorien (Icon + Kurzerklärung)
+  und Vorschau der zuletzt bearbeiteten Entwürfe.
+- **Kategorie-Detail** – Checkliste zum Abhaken, Textnotizen, Freitext-Beschreibung,
+  Standorterfassung und direkter Absprung zum Serviceportal.
+- **Standort** – `ACCESS_FINE_LOCATION` per `rememberLauncherForActivityResult`,
   Koordinaten über `FusedLocationProviderClient`, Adresse per `Geocoder`.
-- **Verlauf:** alle Entwürfe mit Datum und Fortschritt (Room, lokal).
-- **Zeugendaten:** eigener Screen mit Einzelfeldern (Familienname, Vorname, Geburtsdatum,
-  PLZ, Ort, Straße und Hausnummer), lokal in Room gespeichert (Singleton-Zeile, Migration
-  1→2). Im Portal-Screen zeigt eine Zeugendaten-Karte jedes Feld einzeln mit eigenem
-  Kopier-Button, damit die Werte 1:1 in die Einzelfelder der Seite „Zeugendaten“ im
-  offiziellen Formular übernommen werden können (plus „Alle kopieren“ mit/ohne Umlaute).
-- **Foto → Tat-/Fahrzeugdaten (OCR):** Auf dem Kategorie-Detail-Screen kann ein Foto
-  aufgenommen werden (Kamera-App, Datei im app-privaten Cache via FileProvider). ML Kit
-  liest den Text **on-device** aus (keine Nutzerdaten verlassen das Gerät) und
-  `OcrParser` befüllt heuristisch editierbare Felder (Adresse der Tat, Zeitpunkt/Zeitraum,
-  2× Fehler mit Datum/Uhrzeit, Fahrzeugart, Hersteller, Farbe, Kennzeichen, Tatbestand) –
-  der Nutzer prüft/korrigiert. Gespeichert in Room (`tat_data`, Migration 2→3); im
-  Portal-Screen als eigene Pager-Karte mit Kopier-Buttons je Feld und „Automatisch Füllen“-Support.
-- **Portal-Screen:** WebView (JavaScript an, Safe Browsing an) mit dem Direkteinstieg
-  `https://serviceportal.wuppertal.de/home/-/egov-ws/fs/3232/3271` (URL hinter dem Button
-  der Dienstleistungsseite 3232; leitet auf das eigentliche Formular weiter und startet
-  eine neue Sitzung). Info-Fallback: Dienstleistungsseite
-  `https://serviceportal.wuppertal.de/suche/-/vr-bis-detail/dienstleistung/3232/show`
-  (Icon in der TopBar) sowie „Im Browser öffnen“. Die sessiongebundene End-Adresse
-  (`formulare.wuppertal.de/metaform/...`) wird bewusst NICHT fest hinterlegt –
-  die Stadt warnt vor Bookmarks auf Formular-Links.
-- **Notizen im Portal-Screen:** Oberhalb der WebView zeigt eine einklappbare Karte die
-  lokal gespeicherten Angaben (abgehakte Punkte, Notizen, Freitext) mit „Alles kopieren“
-  (Zwischenablage), „Ohne Umlaute kopieren (ß → ss, ä → ae …)“ und „Teilen“. Das Formular
-  wird nie automatisch befüllt oder abgeschickt; auf einer „Zeugendaten“-Seite wird ein
-  Button „Automatisch Füllen“ injiziert, erst dessen Klick befüllt die Felder best-effort
-  per Feld-Heuristik (zusätzlich manuell über „Ins Formular übernehmen“ in der App). Die
-  Feldnamen des Stadt-Formulars sind sitzungsabhängig, der Nutzer prüft und sendet manuell ab.
-- **Encoding:** Alle Projektdateien sind UTF-8 (`.editorconfig` mit `charset = utf-8`,
-  `file.encoding=UTF-8` in gradle.properties, `compileOptions.encoding = "UTF-8"`), damit
-  Umlaute/ß in Android Studio und im Build korrekt bleiben.
+- **Verlauf (Entwürfe)** – Alle gespeicherten Entwürfe mit Datum und Fortschritt,
+  lokal in Room gespeichert.
+- **Zeugendaten** – Eigener Screen mit Einzelfeldern (Familienname, Vorname, Geburtsdatum,
+  PLZ, Ort, Straße + Hausnummer), lokal in Room als Singleton-Zeile (Migration 1→2).
+  Im Portal-Screen werden die Felder einzeln mit Kopier-Button angezeigt, plus
+  „Alle kopieren“ (mit und ohne Umlaute: ß → ss, ä → ae …).
+- **Foto → Tat-/Fahrzeugdaten (OCR)** – Foto aufnehmen (externe Kamera-App, Datei im
+  app-privaten Cache via FileProvider). ML Kit liest den Text **on-device** aus –
+  keine Nutzerdaten verlassen das Gerät. `OcrParser` befüllt heuristisch editierbare
+  Felder (Adresse der Tat, Zeitpunkt/Zeitraum, 2× Fehler mit Datum/Uhrzeit, Fahrzeugart,
+  Hersteller, Farbe, Kennzeichen, Tatbestand). Der Nutzer prüft und korrigiert vor der
+  Übernahme. Speicherung in Room (`tat_data`, Migration 2→3); im Portal-Screen als
+  eigene Karte mit Kopier-Buttons je Feld.
+- **Portal-Screen** – WebView (JavaScript an, Safe Browsing an) mit Direkteinstieg
+  `https://serviceportal.wuppertal.de/home/-/egov-ws/fs/3232/3271` (leitet auf das
+  eigentliche Formular weiter und startet eine neue Sitzung). Fallback:
+  Dienstleistungsseite `…/vr-bis-detail/dienstleistung/3232/show` (Icon in der TopBar)
+  sowie „Im Browser öffnen“. Die sessiongebundene End-Adresse
+  (`formulare.wuppertal.de/metaform/...`) wird bewusst nicht fest hinterlegt – die Stadt
+  warnt ausdrücklich vor Bookmarks auf Formular-Links.
+- **Notizen-Karte im Portal** – Einklappbare Karte oberhalb der WebView mit allen lokal
+  gespeicherten Angaben (abgehakte Punkte, Notizen, Freitext). „Alles kopieren“,
+  „Ohne Umlaute kopieren“ und „Teilen“ legen den Text in die Zwischenablage.
+- **„Automatisch Füllen“ (manueller Trigger)** – Auf einer „Zeugendaten“-Seite des
+  Stadt-Formulars wird per JavaScript ein Button injiziert. Erst der Klick des Nutzers
+  befüllt die Felder best-effort über Feld-Heuristiken (nie feste sitzungsabhängige
+  Feldnamen, siehe `util/FormFillHelper.kt`). Der Nutzer prüft und sendet manuell ab.
 
-## TODOs (Nice-to-have)
+---
+
+## Voraussetzungen
+
+| Komponente | Version |
+|---|---|
+| JDK | 17 (z. B. `JAVA_HOME` setzen) |
+| Android Studio | aktuelle Stable (Ladybug oder neuer empfohlen) |
+| Gradle | 8.10.2 (Wrapper, wird automatisch geladen) |
+| Android SDK | compileSdk / targetSdk 35, minSdk 26 |
+
+---
+
+## Schnellstart
+
+### In Android Studio
+
+1. Android Studio starten → **File → Open …** → Ordner
+   `G:\Software Development\OW-Wuppertal` wählen.
+2. Gradle synchronisiert automatisch (Wrapper cached lokal).
+3. Run-Konfiguration **app** wählen und auf Emulator oder Gerät starten (Run ▶).
+
+### Auf der Kommandozeile
+
+```bash
+# Debug-APK bauen
+./gradlew :app:assembleDebug
+
+# Unit-Tests ausführen
+./gradlew :app:testDebugUnitTest
+```
+
+---
+
+## Projektstruktur (MVVM)
+
+```
+app/src/main/java/de/owanzeige/app/
+├── MainActivity.kt               Einstiegspunkt, Compose-Theme + Navigation
+├── data/
+│   ├── CategoryCatalog.kt        18 Kategorien mit Checklistenpunkten (statisch)
+│   ├── model/                    Datenklassen (Category, DraftUiModel, ...)
+│   ├── local/                    Room: Entities, DAOs, AppDatabase
+│   └── repository/               DraftRepository, WitnessRepository – einzige Stellen mit DB-Zugriff
+├── viewmodel/                    HomeViewModel, CategoryViewModel, DraftsViewModel,
+│                                 PortalViewModel, WitnessViewModel
+├── ui/
+│   ├── screens/                  HomeScreen, CategoryDetailScreen, DraftsScreen,
+│   │                             WitnessScreen, PortalScreen
+│   ├── components/               CategoryCard, ChecklistItemRow, LocationCard, CategoryIcon …
+│   ├── navigation/AppNavGraph.kt  Routen: home, detail/{categoryId}, drafts, portal, witness
+│   └── theme/                    Material-3-Theme (Wuppertal-Grün, Material You ab API 31)
+└── util/                         Constants, LocationHelper, DateFormatter, ClipboardHelper, FormFillHelper …
+```
+
+**Datenfluss:** UI → ViewModel → Repository → DAO → Room. Repositories sind die einzige
+Schicht, die mit der Datenbank spricht.
+
+---
+
+## Datenschutz & Sicherheit
+
+- **Keine Netzwerkübertragung von Nutzerdaten.** Alle Eingaben (Checkliste, Notizen,
+  Freitext, Zeugendaten, OCR-Ergebnisse) werden ausschließlich lokal in der
+  Room-Datenbank auf dem Gerät gespeichert.
+- **ML-Kit-OCR** ist die einzige Ausnahme: Das OCR-Modell wird beim ersten Einsatz
+  einmalig heruntergeladen (keine Nutzerdaten). Die eigentliche Texterkennung läuft
+  vollständig on-device; Fotos liegen im app-privaten Cache und verlassen das Gerät nicht.
+- **Das Stadt-Formular wird niemals automatisch befüllt oder abgeschickt.** Der Nutzer
+  заполнит und sendet immer manuell.
+- **Encoding:** Alle Projektdateien sind UTF-8 (`.editorconfig` mit `charset = utf-8`,
+  `file.encoding=UTF-8` in `gradle.properties`, `compileOptions.encoding = "UTF-8"`),
+  damit Umlaute und ß im Build korrekt bleiben.
+
+---
+
+## Roadmap / TODOs
 
 - Freitext-Beschreibung per LLM-API in eine strukturierte Vorfallbeschreibung
-  umformulieren (siehe `CategoryDetailScreen` / `CategoryViewModel`, markiert mit TODO).
+  umformulieren (markiert mit TODO in `CategoryDetailScreen` / `CategoryViewModel`).
+- Weitere Kategorien oder Checklistenpunkte ergänzen.
+- UI-Tests (Compose Testing) für die wichtigsten Screens.
+
+---
+
+## Lizenz
+
+Privates Projekt der Stadt Wuppertal – keine öffentliche Lizenz.
