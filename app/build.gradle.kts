@@ -78,7 +78,7 @@ android {
 dependencies {
     // Compose-BOM: versioniert ALLE Compose-Bibliotheken konsistent,
     // damit wir für ui, material3 usw. keine Einzelversionen angeben müssen.
-    val composeBom = platform("androidx.compose:compose-bom:2025.02.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
 
     implementation("androidx.compose.ui:ui")
