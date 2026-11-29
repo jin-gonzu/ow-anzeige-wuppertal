@@ -113,11 +113,11 @@ Schicht, die mit der Datenbank spricht.
 - **Keine Netzwerkübertragung von Nutzerdaten.** Alle Eingaben (Checkliste, Notizen,
   Freitext, Zeugendaten, OCR-Ergebnisse) werden ausschließlich lokal in der
   Room-Datenbank auf dem Gerät gespeichert.
-- **ML-Kit-OCR** ist die einzige Ausnahme: Das OCR-Modell wird beim ersten Einsatz
-  einmalig heruntergeladen (keine Nutzerdaten). Die eigentliche Texterkennung läuft
+- **ML-Kit-OCR** ist der einzige Netzwerkzugriff ohne Nutzerdaten: Das OCR-Modell wird
+  beim ersten Einsatz einmalig heruntergeladen. Die eigentliche Texterkennung läuft
   vollständig on-device; Fotos liegen im app-privaten Cache und verlassen das Gerät nicht.
 - **Das Stadt-Formular wird niemals automatisch befüllt oder abgeschickt.** Der Nutzer
-  заполнит und sendet immer manuell.
+  füllt aus und sendet immer manuell.
 - **Encoding:** Alle Projektdateien sind UTF-8 (`.editorconfig` mit `charset = utf-8`,
   `file.encoding=UTF-8` in `gradle.properties`, `compileOptions.encoding = "UTF-8"`),
   damit Umlaute und ß im Build korrekt bleiben.
