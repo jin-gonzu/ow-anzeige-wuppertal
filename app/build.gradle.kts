@@ -20,8 +20,8 @@ android {
         applicationId = "de.owanzeige.app"   // App-ID, z. B. für den Play Store
         minSdk = 26                              // Mindest-API-Level: Android 8.0 (Oreo)
         targetSdk = 35                           // Ziel-API-Level: Android 15
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     signingConfigs {
