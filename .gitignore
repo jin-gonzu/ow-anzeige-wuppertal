@@ -3,6 +3,11 @@
 build/
 app/build/
 local.properties
+# Signierung – Keystore-Dateien und Passwörter dürfen niemals ins Repo.
+keystore.properties
+keystore.base64.txt
+*.keystore
+*.jks
 *.iml
 .idea/
 .DS_Store

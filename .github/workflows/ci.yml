@@ -1,0 +1,48 @@
+name: CI Build & Tests
+
+# Läuft bei jedem Push und Pull Request auf master: Baut die Debug-APK
+# und führt die Unit-Tests aus, damit kaputte Commits gar nicht erst auf
+# dem Hauptzweig landen (siehe AGENTS.md: "Vor jedem Commit immer bauen").
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+# Bricht einen noch laufenden Lauf ab, wenn derselbe Ref erneut gepusht wird.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v5
+
+      - name: Java installieren
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Richtet Gradle ein UND cached ~/.gradle – dadurch entfallen beim
+      # nächsten Lauf die mehr-minütigen Dependency-Downloads.
+      - name: Gradle einrichten (mit Dependency-Cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      # Auf ubuntu-latest ist das Android-SDK vorinstalliert, aber
+      # ANDROID_HOME muss explizit gesetzt werden, sonst findet Gradle es nicht.
+      - name: Android-SDK-Umgebung setzen
+        run: echo "ANDROID_HOME=${ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
+
+      - name: Gradlew ausführbar machen
+        run: chmod +x gradlew
+
+      - name: Debug-APK bauen
+        run: ./gradlew :app:assembleDebug
+
+      - name: Unit-Tests ausführen
+        run: ./gradlew :app:testDebugUnitTest

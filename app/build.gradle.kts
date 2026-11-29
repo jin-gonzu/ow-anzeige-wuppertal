@@ -1,6 +1,8 @@
 // app/build.gradle.kts – Konfiguration des App-Moduls.
 // Hier stehen applicationId, SDK-Versionen und alle Abhängigkeiten.
 
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -22,8 +24,30 @@ android {
         versionName = "1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            // keystore.properties liegt im Projekt-Root (der Release-Workflow
+            // schreibt sie vor dem Build dorthin, lokal legt man sie neben
+            // settings.gradle.kts ab). Ohne die Datei bleibt der Release-Build
+            // unsigniert – ein signiertes Release ohne Keystore ist nie sinnvoll.
+            val keystorePropertiesFile = rootProject.file("keystore.properties")
+            if (keystorePropertiesFile.exists()) {
+                val keystoreProperties = Properties().apply {
+                    load(keystorePropertiesFile.inputStream())
+                }
+                // storeFile ist relativ zum Projekt-Root (so schreibt es der Workflow).
+                storeFile = rootProject.file(keystoreProperties["storeFile"] as String)
+                storePassword = keystoreProperties["storePassword"] as String
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // Release-APKs werden mit dem Keystore aus keystore.properties signiert.
+            signingConfig = signingConfigs.getByName("release")
             // Ressourcen-Minifizierung für Release-Builds (hier deaktiviert,
             // damit der Code für Anfänger nachvollziehbar bleibt).
             isMinifyEnabled = false

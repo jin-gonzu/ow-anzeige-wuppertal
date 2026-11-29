@@ -1,0 +1,61 @@
+name: Release APK
+
+on:
+  push:
+    tags: ['v*']
+
+# Bricht einen noch laufenden Release-Lauf ab, wenn derselbe Tag erneut gepusht wird.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Code auschecken
+        uses: actions/checkout@v5
+
+      - name: Java installieren
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Richtet Gradle ein UND cached ~/.gradle – spart bei jedem Lauf
+      # mehrere Minuten Dependency-Downloads.
+      - name: Gradle einrichten (mit Dependency-Cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      # Auf ubuntu-latest ist das Android-SDK vorinstalliert, aber
+      # ANDROID_HOME muss explizit gesetzt werden, sonst findet Gradle es nicht.
+      - name: Android-SDK-Umgebung setzen
+        run: echo "ANDROID_HOME=${ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
+
+      - name: Gradlew ausführbar machen
+        run: chmod +x gradlew
+
+      - name: Signierung vorbereiten
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > boulder-release.keystore
+          cat > keystore.properties <<EOF
+          storeFile=boulder-release.keystore
+          storePassword=${{ secrets.KEYSTORE_PASSWORD }}
+          keyAlias=${{ secrets.KEY_ALIAS }}
+          keyPassword=${{ secrets.KEY_PASSWORD }}
+          EOF
+
+      # Tests laufen vor dem Release-Build: Ein Tag mit fehlschlagenden
+      # Tests soll kein Release bekommen.
+      - name: Unit-Tests ausführen
+        run: ./gradlew :app:testDebugUnitTest
+
+      - name: Release-APK bauen
+        run: ./gradlew assembleRelease
+
+      - name: APK an Release anhängen
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/build/outputs/apk/release/*.apk
