@@ -35,7 +35,7 @@ data class TatUiState(
     val kennzeichen: String = "",
     val tatbestand: String = "",
     val ocrText: String = "",        // kompletter erkannter Text (Nachvollziehbarkeit)
-    val photoFileName: String = "",  // Foto liegt im app-privaten Cache
+    val photoFileName: String = "",  // Foto liegt im app-privaten Dauerspeicher
     val status: String = "",         // z. B. "Foto wird analysiert …" / Fehlermeldung
     val updatedAt: Long? = null
 )
@@ -43,6 +43,10 @@ data class TatUiState(
 /**
  * ViewModel für die Foto-Auswertung auf dem Kategorie-Detail-Screen.
  * categoryId kommt über die SavedStateHandle aus der Navigation.
+ *
+ * Fotos werden im app-privaten Dauerspeicher (filesDir/tat_photos) abgelegt,
+ * damit sie später hochgeladen werden können – im Gegensatz zum Cache-Verzeichnis
+ * wird filesDir vom System nicht automatisch gelöscht.
  */
 class TatDataViewModel(
     application: Application,
@@ -92,11 +96,66 @@ class TatDataViewModel(
     }
 
     /**
-     * Wird nach erfolgreichem Foto-Schießen aufgerufen: Foto liegt als Uri vor.
+     * Wird nach erfolgreichem Foto-Schießen aufgerufen: Foto liegt als Uri vor
+     * (Datei im app-privaten Dauerspeicher, siehe PhotoCaptureCard).
      * Das Foto wird lokal per ML Kit OCR analysiert (on-device, verlässt das Gerät
      * nicht), der Text heuristisch geparst und in die editierbaren Felder übernommen.
      */
     fun onPhotoTaken(photoUri: Uri) {
+        analyzePhoto(photoUri)
+    }
+
+    /**
+     * Wird nach der Auswahl eines Bildes aus der Galerie aufgerufen. Das Bild wird
+     * bytesgenau (inkl. EXIF-Metadaten wie GPS und Aufnahmezeit) in den app-privaten
+     * Dauerspeicher kopiert und danach wie ein Kamera-Foto analysiert. Das Original
+     * in der Galerie bleibt unverändert, die Kopie gehört allein der App.
+     *
+     * @param sourceUri Content-Uri des in der Galerie ausgewählten Bildes
+     */
+    fun onPhotoPicked(sourceUri: Uri) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(status = "Foto wird übernommen …")
+            try {
+                val context = getApplication<Application>()
+                val dir = File(context.filesDir, "tat_photos").apply { mkdirs() }
+                val target = File(dir, "tat_galerie_${System.currentTimeMillis()}.jpg")
+                context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("Bild konnte nicht geöffnet werden")
+                analyzePhoto(Uri.fromFile(target))
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    status = "Bild konnte nicht übernommen werden: ${e.message}"
+                )
+            }
+        }
+    }
+
+    /**
+     * Löst die Datei eines gespeicherten Fotos anhand des Dateinamens auf.
+     * Zuerst wird der Dauerspeicher (filesDir) geprüft, danach aus Kompatibilität
+     * mit älteren Einträgen der Cache-Ordner.
+     *
+     * @param fileName in der Datenbank gespeicherter Dateiname (leer = kein Foto)
+     * @return die Foto-Datei oder null, wenn sie nicht (mehr) existiert
+     */
+    fun photoFileFor(fileName: String): File? {
+        if (fileName.isBlank()) return null
+        val context = getApplication<Application>()
+        val persistent = File(File(context.filesDir, "tat_photos"), fileName)
+        if (persistent.exists()) return persistent
+        // Fallback: Fotos, die vor diesem Fix noch im Cache lagen.
+        val cached = File(File(context.cacheDir, "tat_photos"), fileName)
+        if (cached.exists()) return cached
+        return null
+    }
+
+    /**
+     * Gemeinsame Auswertung für Kamera- und Galeriefotos: OCR, EXIF-Metadaten,
+     * Übernahme in die editierbaren Felder und lokales Speichern.
+     */
+    private fun analyzePhoto(photoUri: Uri) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(status = "Foto wird analysiert …")
             try {

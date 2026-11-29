@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- App-privater Cache-Ordner für die Tat-Fotos. -->
-    <cache-path name="tat_photos" path="tat_photos/" />
+    <!-- App-privater Dauerspeicher-Ordner für die Tat-Fotos (filesDir):
+         Dateien dort überleben Cache-Bereinigungen, damit das Foto später
+         hochgeladen werden kann. -->
+    <files-path name="tat_photos" path="tat_photos/" />
+    <!-- Alter Cache-Ordner: nur noch für Fotos, die vor diesem Fix aufgenommen
+         wurden (Kompatibilität). Neue Fotos liegen im filesDir. -->
+    <cache-path name="tat_photos_cache" path="tat_photos/" />
 </paths>
