@@ -16,7 +16,7 @@ jobs:
       contents: write
     steps:
       - name: Code auschecken
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Java installieren
         uses: actions/setup-java@v5
