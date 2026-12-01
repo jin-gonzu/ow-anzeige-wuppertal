@@ -17,7 +17,7 @@ import androidx.compose.material.icons.filled.SmokeFree
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Toys
 import androidx.compose.material.icons.filled.Traffic
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Explicit
 import androidx.compose.ui.graphics.vector.ImageVector
 import de.owanzeige.app.data.model.CategoryIcon
@@ -29,7 +29,7 @@ import de.owanzeige.app.data.model.CategoryIcon
 fun CategoryIcon.toImageVector(): ImageVector = when (this) {
     CategoryIcon.FALSCHPARKEN -> Icons.Filled.DirectionsCar
     CategoryIcon.VERKEHR -> Icons.Filled.Traffic
-    CategoryIcon.LAERM -> Icons.Filled.VolumeUp
+    CategoryIcon.LAERM -> Icons.AutoMirrored.Filled.VolumeUp
     CategoryIcon.MUELL -> Icons.Filled.Delete
     CategoryIcon.RATTEN -> Icons.Filled.BugReport
     CategoryIcon.SPIELPLATZ -> Icons.Filled.Toys

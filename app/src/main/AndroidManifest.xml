@@ -2,8 +2,13 @@
 <!-- AndroidManifest.xml – zentrale Beschreibung der App für das Android-System. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- INTERNET: wird für die WebView mit dem städtischen Online-Portal benötigt. -->
+    <!-- INTERNET: wird für die WebView mit dem städtischen Online-Portal benötigt
+         UND für den Self-Update (version.json + APK von GitHub Releases laden). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- REQUEST_INSTALL_PACKAGES: erlaubt der App, nach dem Download einer Update-APK
+         den Paket-Installer zu starten (Self-Update aus GitHub Releases).
+         Der Nutzer muss die Quelle einmalig erlauben ("Aus dieser Quelle installieren"). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- ACCESS_FINE_LOCATION: genauer Standort für die Adresse in der Anzeige.
          Wird zur Laufzeit vom Nutzer abgefragt (Runtime-Permission). -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -37,12 +36,16 @@ import java.util.Calendar
 
 /** Formatiert Millisekunden als Datum „TT.MM.JJJJ“. */
 fun formatDate(millis: Long): String =
-    LocalDate.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault())
+    Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
+        .toLocalDate()
         .format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
 
 /** Formatiert Millisekunden als Datum + Uhrzeit „TT.MM.JJJJ HH:MM“. */
 fun formatDateTime(millis: Long): String =
-    LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault())
+    Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
+        .toLocalDateTime()
         .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
 
 /**
@@ -63,7 +66,7 @@ fun parseDateTimeOrNull(text: String): Long? {
             LocalTime.MIDNIGHT
         }
         LocalDateTime.of(date, time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         null
     }
 }
@@ -78,7 +81,7 @@ fun DatePickerField(
     label: String,
     value: String,
     onChange: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var showPicker by remember { mutableStateOf(false) }
 
@@ -119,10 +122,12 @@ fun DatePickerField(
         DatePickerDialog(
             onDismissRequest = { showPicker = false },
             confirmButton = {
-                TextButton(onClick = {
-                    state.selectedDateMillis?.let { onChange(formatDate(it)) }
-                    showPicker = false
-                }) { Text("OK") }
+                TextButton(
+                    onClick = {
+                        state.selectedDateMillis?.let { onChange(formatDate(it)) }
+                        showPicker = false
+                    }
+                ) { Text("OK") }
             },
             dismissButton = {
                 TextButton(onClick = { showPicker = false }) { Text("Abbrechen") }
@@ -143,7 +148,7 @@ fun DateTimePickerField(
     label: String,
     value: String,
     onChange: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
@@ -186,11 +191,13 @@ fun DateTimePickerField(
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
-                TextButton(onClick = {
-                    pendingDateMillis = dateState.selectedDateMillis
-                    showDatePicker = false
-                    showTimePicker = true   // danach Uhrzeit wählen
-                }) { Text("Weiter") }
+                TextButton(
+                    onClick = {
+                        pendingDateMillis = dateState.selectedDateMillis
+                        showDatePicker = false
+                        showTimePicker = true   // danach Uhrzeit wählen
+                    }
+                ) { Text("Weiter") }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) { Text("Abbrechen") }
@@ -204,23 +211,25 @@ fun DateTimePickerField(
         val initialMillis = pendingDateMillis ?: parseDateTimeOrNull(value) ?: System.currentTimeMillis()
         val cal = Calendar.getInstance().apply { timeInMillis = initialMillis }
         val timeState = rememberTimePickerState(
-            initialHour = cal.get(Calendar.HOUR_OF_DAY),
-            initialMinute = cal.get(Calendar.MINUTE)
+            initialHour = cal[Calendar.HOUR_OF_DAY],
+            initialMinute = cal[Calendar.MINUTE]
         )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
             confirmButton = {
-                TextButton(onClick = {
-                    val date = pendingDateMillis ?: initialMillis
-                    val combined = Calendar.getInstance().apply {
-                        timeInMillis = date
-                        set(Calendar.HOUR_OF_DAY, timeState.hour)
-                        set(Calendar.MINUTE, timeState.minute)
-                        set(Calendar.SECOND, 0)
+                TextButton(
+                    onClick = {
+                        val date = pendingDateMillis ?: initialMillis
+                        val combined = Calendar.getInstance().apply {
+                            timeInMillis = date
+                            set(Calendar.HOUR_OF_DAY, timeState.hour)
+                            set(Calendar.MINUTE, timeState.minute)
+                            set(Calendar.SECOND, 0)
+                        }
+                        onChange(formatDateTime(combined.timeInMillis))
+                        showTimePicker = false
                     }
-                    onChange(formatDateTime(combined.timeInMillis))
-                    showTimePicker = false
-                }) { Text("OK") }
+                ) { Text("OK") }
             },
             dismissButton = {
                 TextButton(onClick = { showTimePicker = false }) { Text("Abbrechen") }

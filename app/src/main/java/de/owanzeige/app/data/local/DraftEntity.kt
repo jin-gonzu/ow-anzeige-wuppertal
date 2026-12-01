@@ -29,7 +29,7 @@ data class DraftEntity(
 
 /** Wandelt die kommagetrennte Zeichenkette in eine Menge von Indizes um. */
 fun DraftEntity.checkedIndices(): Set<Int> =
-    checkedItems.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
+    checkedItems.split(",").asSequence().mapNotNull { it.trim().toIntOrNull() }.toSet()
 
 /** Baut die kommagetrennte Zeichenkette aus einer Menge von Indizes. */
-fun Set<Int>.toCsv(): String = sorted().joinToString(",")
+fun Set<Int>.toCsv(): String = asSequence().sorted().joinToString(",")

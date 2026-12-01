@@ -46,10 +46,10 @@ object FormFillHelper {
     private fun fillCoreJs(): String = """
         var owRules = [
             { key: 'vorname',          group: 'w', re: /vorname|first\s*name|given\s*name/i },
-            { key: 'familienname',     group: 'w', re: /familien\s*name|nachname|last\s*name|surname|(^|[^a-z])name([^a-z]|\${'$'})/i },
+            { key: 'familienname',     group: 'w', re: /familien\s*name|nachname|last\s*name|surname|(^|[^a-z])name([^a-z]|$)/i },
             { key: 'geburtsdatum',     group: 'w', re: /geburts\s*datum|geburtstag|gebdat|birthday|date.?of.?birth/i },
             { key: 'plz',              group: 'w', re: /plz|postleitzahl|zip/i },
-            { key: 'ort',              group: 'w', re: /(^|[^a-z])(ort|wohnort|stadt|city)([^a-z]|\${'$'})/i },
+            { key: 'ort',              group: 'w', re: /(^|[^a-z])(ort|wohnort|stadt|city)([^a-z]|$)/i },
             { key: 'witnessAdresse',   group: 'w', re: /strasse|stra\u00dfe|hausnummer|hausnr|street|address/i },
             { key: 'tatAdresse',       group: 't', re: /adresse der tat|tatort|tatadresse|strasse|stra\u00dfe|hausnummer|hausnr|street|address/i },
             // Tatzeit -> Gruppe "Datum und Uhrzeit *" (getrennte Felder Datum/HH/MM).
@@ -147,7 +147,7 @@ object FormFillHelper {
                             var looksTimePart =
                                 /(stunde|hour|\bhh\b|minute|minuten|\bmin\b|\bmm\b)/i.test(idName) ||
                                 el.type === 'time' ||
-                                /(^|\s)(hh|mm)(\s|${'$'})/i.test(el.placeholder || '');
+                                /(^|\s)(hh|mm)(\s|$)/i.test(el.placeholder || '');
                             if (owRules[r].datetime && looksTimePart) continue; // macht owFillDateTimeGroup
                             var dt = owRules[r].datetime ? owSplitDateTime(v) : null;
                             var looksDate = el.type === 'date' ||

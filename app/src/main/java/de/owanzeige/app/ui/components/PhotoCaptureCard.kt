@@ -298,9 +298,9 @@ private fun TatbestandDropdown(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            if (eintrag.erklärung.isNotBlank()) {
+                            if (eintrag.erklaerung.isNotBlank()) {
                                 Text(
-                                    text = eintrag.erklärung,
+                                    text = eintrag.erklaerung,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -361,7 +361,7 @@ private fun FahrzeugArtDropdown(
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .menuAnchor()
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable)
         )
         ExposedDropdownMenu(
             expanded = expanded,

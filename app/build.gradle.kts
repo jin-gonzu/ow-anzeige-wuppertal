@@ -20,8 +20,14 @@ android {
         applicationId = "de.owanzeige.app"   // App-ID, z. B. für den Play Store
         minSdk = 26                              // Mindest-API-Level: Android 8.0 (Oreo)
         targetSdk = 35                           // Ziel-API-Level: Android 15
-        versionCode = 2
-        versionName = "1.1"
+        // versionCode/versionName kommen beim Release-Build aus dem Git-Tag
+        // (CI übergibt -PversionCode=... -PversionName=..., siehe
+        // .github/workflows/release.yml). Lokal ohne Properties fallen wir
+        // auf den Stand des letzten Releases (2 / "1.1") zurück. Der
+        // versionCode MUSS pro Release steigen, sonst installiert Android
+        // ein Update nicht.
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
+        versionName = (findProperty("versionName") as String?) ?: "1.1"
     }
 
     signingConfigs {
@@ -91,6 +97,9 @@ dependencies {
     // Activity + ViewModel-Anbindung an Compose.
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    // lifecycleScope (MainActivity) und collectAsStateWithLifecycle (Update-State).
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
     // Navigation zwischen den Screens (Compose Navigation).
     implementation("androidx.navigation:navigation-compose:2.8.5")

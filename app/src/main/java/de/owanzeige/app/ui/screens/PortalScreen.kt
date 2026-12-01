@@ -1,7 +1,7 @@
 package de.owanzeige.app.ui.screens
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.widget.Toast
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -218,7 +218,7 @@ fun PortalScreen(
                     IconButton(onClick = {
                         // Fallback: Portal im externen Browser öffnen,
                         // falls es in der WebView nicht funktioniert.
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(Constants.PORTAL_URL))
+                        val intent = Intent(Intent.ACTION_VIEW, Constants.PORTAL_URL.toUri())
                         context.startActivity(intent)
                     }) {
                         Icon(Icons.Filled.OpenInBrowser, contentDescription = "Im Browser öffnen")

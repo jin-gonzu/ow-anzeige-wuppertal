@@ -7,4 +7,8 @@
     <!-- Alter Cache-Ordner: nur noch für Fotos, die vor diesem Fix aufgenommen
          wurden (Kompatibilität). Neue Fotos liegen im filesDir. -->
     <cache-path name="tat_photos_cache" path="tat_photos/" />
+    <!-- App-privates externes Download-Verzeichnis: Hier landet die
+         heruntergeladene Update-APK, bevor sie über den FileProvider
+         an den Paket-Installer übergeben wird. -->
+    <external-files-path name="updates" path="Download/" />
 </paths>

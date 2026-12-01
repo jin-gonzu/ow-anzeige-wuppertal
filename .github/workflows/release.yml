@@ -47,15 +47,54 @@ jobs:
           keyPassword=${{ secrets.KEY_PASSWORD }}
           EOF
 
+      # Version aus dem Tag-Namen parsen: "v1.2.3" -> versionName "1.2.3",
+      # versionCode 10203 (jede Stelle zwei/ drei-stellig aufgefüllt).
+      # Ein Suffix wie "-test" wird abgeschnitten ("v0.5-test" -> "0.5" -> 500),
+      # damit Test-Tags denselben Versionspfad nicht verbrennen.
+      # versionCode MUSS pro Release steigen, sonst installiert Android das Update nicht.
+      - name: Version aus Tag parsen
+        id: version
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          VERSION=$(echo "$TAG" | sed 's/^v//; s/-.*//')
+          VERSION_CODE=$(echo "$VERSION" | awk -F. '{ printf "%d%02d%02d", $1, $2, ($3 == "" ? 0 : $3) }')
+          # Führende Nullen entfernen (v0.5 -> "00500" -> 500), damit version.json
+          # eine gültige JSON-Zahl ohne führende Null enthält.
+          VERSION_CODE=$((10#$VERSION_CODE))
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+
       # Tests laufen vor dem Release-Build: Ein Tag mit fehlschlagenden
       # Tests soll kein Release bekommen.
       - name: Unit-Tests ausführen
         run: ./gradlew :app:testDebugUnitTest
 
+      # versionCode/versionName kommen aus dem Tag und werden als
+      # Gradle-Properties an den Build übergeben (siehe app/build.gradle.kts).
       - name: Release-APK bauen
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease -PversionCode=${{ steps.version.outputs.version_code }} -PversionName=${{ steps.version.outputs.version }}
 
-      - name: APK an Release anhängen
+      # version.json beschreibt den Release für den Self-Update der App:
+      # Die App lädt diese Datei (statische URL, kein api.github.com-Call ->
+      # kein Rate-Limit), vergleicht den versionCode und prüft nach dem
+      # APK-Download den SHA256-Hash gegen den Wert aus dieser Datei.
+      - name: version.json erzeugen
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk)
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          APK_NAME=$(basename "$APK")
+          printf '{"tag":"%s","versionName":"%s","versionCode":%s,"sha256":"%s","apk":"%s"}\n' \
+            "${{ steps.version.outputs.tag }}" \
+            "${{ steps.version.outputs.version }}" \
+            "${{ steps.version.outputs.version_code }}" \
+            "$SHA" \
+            "$APK_NAME" > version.json
+
+      # Release anlegen mit BEIDEN Assets: der signierten APK und version.json.
+      - name: Release anlegen (APK + version.json)
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/release/*.apk
+          files: |
+            app/build/outputs/apk/release/*.apk
+            version.json

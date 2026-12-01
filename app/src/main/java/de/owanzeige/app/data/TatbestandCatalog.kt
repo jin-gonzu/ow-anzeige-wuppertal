@@ -10,7 +10,7 @@ package de.owanzeige.app.data
  * @param sanktion       Sanktion laut Katalog (z. B. "10 €"), "" wenn unbekannt
  * @param vorschlagsText fertiger Formulierungsvorschlag (exakter Text + TBNR)
  * @param keywords       Stichworte für das Filter-/Matching im Dropdown
- * @param erklärung       alltagssprachliche Erklärung, was der Verstoß bedeutet
+ * @param erklaerung       alltagssprachliche Erklärung, was der Verstoß bedeutet
  */
 data class Tatbestand(
     val tbNr: String,
@@ -19,7 +19,7 @@ data class Tatbestand(
     val sanktion: String = "",
     val vorschlagsText: String,
     val keywords: List<String> = emptyList(),
-    val erklärung: String = ""
+    val erklaerung: String = "",
 )
 
 /**
@@ -43,7 +43,7 @@ object TatbestandCatalog {
             sanktion = "35 €",
             vorschlagsText = "TBNR 112102: Parken an einer engen/unübersichtlichen Straßenstelle",
             keywords = listOf("parken", "engen", "unübersichtlichen", "straßenstelle"),
-            erklärung = "An einer engen oder schlecht einsehbaren Stelle geparkt."
+            erklaerung = "An einer engen oder schlecht einsehbaren Stelle geparkt."
         ),
         Tatbestand(
             tbNr = "112104",
@@ -52,7 +52,7 @@ object TatbestandCatalog {
             sanktion = "55 €",
             vorschlagsText = "TBNR 112104: Parken länger als 1 Stunde an einer engen/unübersichtlichen Straßenstelle",
             keywords = listOf("parken", "länger", "stunde", "engen", "unübersichtlichen", "straßenstelle"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112112",
@@ -61,7 +61,7 @@ object TatbestandCatalog {
             sanktion = "35 €",
             vorschlagsText = "TBNR 112112: Parken im Bereich einer scharfen Kurve",
             keywords = listOf("parken", "bereich", "scharfen", "kurve"),
-            erklärung = "An einer engen Kurve geparkt – der Gegenverkehr ist nicht mehr rechtzeitig zu sehen."
+            erklaerung = "An einer engen Kurve geparkt – der Gegenverkehr ist nicht mehr rechtzeitig zu sehen."
         ),
         Tatbestand(
             tbNr = "112114",
@@ -70,7 +70,7 @@ object TatbestandCatalog {
             sanktion = "55 €",
             vorschlagsText = "TBNR 112114: Parken länger als 1 Stunde im Bereich einer scharfen Kurve",
             keywords = listOf("parken", "länger", "stunde", "bereich", "scharfen", "kurve"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112216",
@@ -79,7 +79,7 @@ object TatbestandCatalog {
             sanktion = "55 €",
             vorschlagsText = "TBNR 112216: Parken vor oder in einer amtlich gekennzeichneten Feuerwehrzufahrt",
             keywords = listOf("parken", "amtlich", "gekennzeichneten", "feuerwehrzufahrt"),
-            erklärung = "Zufahrt für Feuerwehr und Rettung blockiert – im Einsatz kann das lebensgefährlich sein."
+            erklaerung = "Zufahrt für Feuerwehr und Rettung blockiert – im Einsatz kann das lebensgefährlich sein."
         ),
         Tatbestand(
             tbNr = "112262",
@@ -88,7 +88,7 @@ object TatbestandCatalog {
             sanktion = "10 €",
             vorschlagsText = "TBNR 112262: Parken weniger als 5 Meter vor der Kreuzung/Einmündung",
             keywords = listOf("parken", "meter", "kreuzung", "einmündung"),
-            erklärung = "Weniger als 5 m vor einer Kreuzung geparkt – abbiegende Fahrzeuge sehen einander schlecht."
+            erklaerung = "Weniger als 5 m vor einer Kreuzung geparkt – abbiegende Fahrzeuge sehen einander schlecht."
         ),
         Tatbestand(
             tbNr = "112264",
@@ -97,7 +97,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112264: Parken länger als 3 Stunden weniger als 5 Meter vor der Kreuzung/Einmündung",
             keywords = listOf("parken", "länger", "stunden", "meter", "kreuzung", "einmündung"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112266",
@@ -106,7 +106,7 @@ object TatbestandCatalog {
             sanktion = "10 €",
             vorschlagsText = "TBNR 112266: Parken weniger als 8 Meter vor der Kreuzung/Einmündung trotz vorhandenem Radweg rechts neben der Fahrbahn",
             keywords = listOf("parken", "meter", "kreuzung", "einmündung", "radweg", "fahrbahn"),
-            erklärung = "Vor einer Kreuzung mit Radweg zu nah geparkt – Radfahrer werden leicht übersehen."
+            erklaerung = "Vor einer Kreuzung mit Radweg zu nah geparkt – Radfahrer werden leicht übersehen."
         ),
         Tatbestand(
             tbNr = "112268",
@@ -115,7 +115,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112268: Parken länger als 3 Stunden weniger als 8 Meter vor der Kreuzung/Einmündung trotz vorhandenem Radweg rechts neben der Fahrbahn",
             keywords = listOf("parken", "länger", "stunden", "meter", "kreuzung", "einmündung"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112272",
@@ -124,7 +124,7 @@ object TatbestandCatalog {
             sanktion = "10 €",
             vorschlagsText = "TBNR 112272: Parken weniger als 5 Meter hinter der Kreuzung/Einmündung",
             keywords = listOf("parken", "meter", "kreuzung", "einmündung"),
-            erklärung = "Weniger als 5 m hinter einer Kreuzung geparkt – ebenfalls unübersichtlich."
+            erklaerung = "Weniger als 5 m hinter einer Kreuzung geparkt – ebenfalls unübersichtlich."
         ),
         Tatbestand(
             tbNr = "112274",
@@ -133,7 +133,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112274: Parken länger als 3 Stunden weniger als 5 Meter hinter der Kreuzung/Einmündung",
             keywords = listOf("parken", "länger", "stunden", "meter", "kreuzung", "einmündung"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112282",
@@ -142,7 +142,7 @@ object TatbestandCatalog {
             sanktion = "10 €",
             vorschlagsText = "TBNR 112282: Verbotswidrig parken und Benutzung gekennzeichneter Parkflächen verhindert",
             keywords = listOf("verbotswidrig", "parken", "benutzung", "gekennzeichneter", "parkflächen", "verhindert"),
-            erklärung = "Kennzeichnete Parkfläche blockiert (z. B. Behinderten-/Bewohnerparkplatz), sodass sie nicht nutzbar ist."
+            erklaerung = "Kennzeichnete Parkfläche blockiert (z. B. Behinderten-/Bewohnerparkplatz), sodass sie nicht nutzbar ist."
         ),
         Tatbestand(
             tbNr = "112284",
@@ -151,7 +151,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112284: Parken länger als 3 Stunden verbotswidrig und Benutzung gekennzeichneter Parkflächen verhindert",
             keywords = listOf("parken", "länger", "stunden", "verbotswidrig", "benutzung", "gekennzeichneter"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112292",
@@ -160,7 +160,7 @@ object TatbestandCatalog {
             sanktion = "10 €",
             vorschlagsText = "TBNR 112292: Parken im Bereich einer Grundstücksein- bzw. -ausfahrt",
             keywords = listOf("parken", "bereich", "grundstücksein", "ausfahrt"),
-            erklärung = "Einfahrt zu einem Grundstück blockiert – Bewohner können nicht mehr rein oder raus."
+            erklaerung = "Einfahrt zu einem Grundstück blockiert – Bewohner können nicht mehr rein oder raus."
         ),
         Tatbestand(
             tbNr = "112294",
@@ -169,7 +169,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112294: Parken länger als 3 Stunden im Bereich einer Grundstücksein- bzw. -ausfahrt",
             keywords = listOf("parken", "länger", "stunden", "bereich", "grundstücksein", "ausfahrt"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112302",
@@ -178,7 +178,7 @@ object TatbestandCatalog {
             sanktion = "10 €",
             vorschlagsText = "TBNR 112302: Parken auf einer schmalen Fahrbahn gegenüber einer Grundstücksein- bzw. -ausfahrt",
             keywords = listOf("parken", "schmalen", "fahrbahn", "gegenüber", "grundstücksein", "ausfahrt"),
-            erklärung = "Gegenüber einer Grundstückseinfahrt auf schmaler Fahrbahn geparkt – die Einfahrt ist nicht nutzbar."
+            erklaerung = "Gegenüber einer Grundstückseinfahrt auf schmaler Fahrbahn geparkt – die Einfahrt ist nicht nutzbar."
         ),
         Tatbestand(
             tbNr = "112304",
@@ -187,7 +187,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112304: Parken länger als 3 Stunden auf einer schmalen Fahrbahn gegenüber einer Grundstücksein- bzw. -ausfahrt",
             keywords = listOf("parken", "länger", "stunden", "schmalen", "fahrbahn", "gegenüber"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112322",
@@ -196,7 +196,7 @@ object TatbestandCatalog {
             sanktion = "10 €",
             vorschlagsText = "TBNR 112322: Parken auf einem Gehweg über einem Schachtdeckel oder sonstigen Verschluss",
             keywords = listOf("parken", "gehweg", "schachtdeckel", "sonstigen", "verschluss"),
-            erklärung = "Gehweg über einem Kanaldeckel/Schacht blockiert – der muss für Wartungsarbeiten frei bleiben."
+            erklaerung = "Gehweg über einem Kanaldeckel/Schacht blockiert – der muss für Wartungsarbeiten frei bleiben."
         ),
         Tatbestand(
             tbNr = "112324",
@@ -205,7 +205,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112324: Parken auf einem Gehweg länger als 3 Stunden über einem Schachtdeckel oder sonstigen Verschluss",
             keywords = listOf("parken", "gehweg", "länger", "stunden", "schachtdeckel", "sonstigen"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112372",
@@ -214,7 +214,7 @@ object TatbestandCatalog {
             sanktion = "10 €",
             vorschlagsText = "TBNR 112372: Parken vor einer Bordsteinabsenkung",
             keywords = listOf("parken", "bordsteinabsenkung"),
-            erklärung = "Bordsteinabsenkungen sind z. B. für Rollstühle und Kinderwagen – dort darf nicht geparkt werden."
+            erklaerung = "Bordsteinabsenkungen sind z. B. für Rollstühle und Kinderwagen – dort darf nicht geparkt werden."
         ),
         Tatbestand(
             tbNr = "112374",
@@ -223,7 +223,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112374: Parken länger als 3 Stunden vor einer Bordsteinabsenkung",
             keywords = listOf("parken", "länger", "stunden", "bordsteinabsenkung"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112396",
@@ -232,7 +232,7 @@ object TatbestandCatalog {
             sanktion = "30 €",
             vorschlagsText = "TBNR 112396: Kraftfahrzeug parken mit einer zulässigen Gesamtmasse von mehr als 7,5 t in einem verbotenen Gebiet",
             keywords = listOf("kraftfahrzeug", "parken", "zulässigen", "gesamtmasse", "verbotenen", "gebiet"),
-            erklärung = "Lkw über 7,5 t in einem Gebiet geparkt, in dem das verboten ist."
+            erklaerung = "Lkw über 7,5 t in einem Gebiet geparkt, in dem das verboten ist."
         ),
         Tatbestand(
             tbNr = "112397",
@@ -241,7 +241,7 @@ object TatbestandCatalog {
             sanktion = "30 €",
             vorschlagsText = "TBNR 112397: Kraftfahrzeuganhänger parken mit einer zulässigen Gesamtmasse von mehr als 2 t in einem verbotenen Gebiet",
             keywords = listOf("kraftfahrzeuganhänger", "parken", "zulässigen", "gesamtmasse", "verbotenen", "gebiet"),
-            erklärung = "Anhänger über 2 t in einem Gebiet geparkt, in dem das verboten ist."
+            erklaerung = "Anhänger über 2 t in einem Gebiet geparkt, in dem das verboten ist."
         ),
         Tatbestand(
             tbNr = "112398",
@@ -250,7 +250,7 @@ object TatbestandCatalog {
             sanktion = "20 €",
             vorschlagsText = "TBNR 112398: Kraftfahrzeuganhänger parken ohne Zugfahrzeug länger als zwei Wochen",
             keywords = listOf("kraftfahrzeuganhänger", "parken", "zugfahrzeug", "länger", "zwei", "wochen"),
-            erklärung = "Anhänger ohne Zugfahrzeug länger als zwei Wochen abgestellt."
+            erklaerung = "Anhänger ohne Zugfahrzeug länger als zwei Wochen abgestellt."
         ),
         Tatbestand(
             tbNr = "112042",
@@ -259,7 +259,7 @@ object TatbestandCatalog {
             sanktion = "15 €",
             vorschlagsText = "TBNR 112042: Verbotswidrig parken auf linker Fahrbahnseite / linken Seitenstreifen",
             keywords = listOf("verbotswidrig", "parken", "linker", "fahrbahnseite", "linken", "seitenstreifen"),
-            erklärung = "Auf der linken Straßenseite geparkt – dort ist Parken grundsätzlich verboten (Gegenverkehr)."
+            erklaerung = "Auf der linken Straßenseite geparkt – dort ist Parken grundsätzlich verboten (Gegenverkehr)."
         ),
         Tatbestand(
             tbNr = "112044",
@@ -268,7 +268,7 @@ object TatbestandCatalog {
             sanktion = "25 €",
             vorschlagsText = "TBNR 112044: Parken länger als 1 Stunde auf linker Fahrbahnseite / linken Seitenstreifen",
             keywords = listOf("parken", "länger", "stunde", "linker", "fahrbahnseite", "linken"),
-            erklärung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
+            erklaerung = "Wie der Grundtatbestand, aber länger geparkt (daher höheres Bußgeld)."
         ),
         Tatbestand(
             tbNr = "112454",
@@ -277,7 +277,7 @@ object TatbestandCatalog {
             sanktion = "",
             vorschlagsText = "TBNR 112454: Parken auf dem Gehweg",
             keywords = listOf("parken", "gehweg"),
-            erklärung = "Fußgänger müssen auf die Straße ausweichen, weil das Auto den Gehweg blockiert."
+            erklaerung = "Fußgänger müssen auf die Straße ausweichen, weil das Auto den Gehweg blockiert."
         ),
         // Weitere Parkverstöße mit Verkehrszeichen (exakte Regelsatz-Texte aus dem
         // bundeseinheitlichen Tatbestandskatalog / bussgeldkatalog.org):
@@ -288,7 +288,7 @@ object TatbestandCatalog {
             sanktion = "60 €",
             vorschlagsText = "TBNR 141312: Sie parkten im absoluten Haltverbot (Zeichen 283).",
             keywords = listOf("halteverbot", "zeichen 283", "absolut"),
-            erklärung = "Schild „absolutes Halteverbot“ (283, roter Kreis mit rotem X) – dort darf nicht mal gehalten, geschweige denn geparkt werden."
+            erklaerung = "Schild „absolutes Halteverbot“ (283, roter Kreis mit rotem X) – dort darf nicht mal gehalten, geschweige denn geparkt werden."
         ),
         Tatbestand(
             tbNr = "141322",
@@ -297,7 +297,7 @@ object TatbestandCatalog {
             sanktion = "15 €",
             vorschlagsText = "TBNR 141322: Sie parkten unzulässig im eingeschränkten Haltverbot (Zeichen 286).",
             keywords = listOf("halteverbot", "zeichen 286", "eingeschränkt"),
-            erklärung = "Schild „eingeschränktes Halteverbot“ (286, roter Kreis mit rotem Schrägstrich) – nur kurzes Halten erlaubt, Parken verboten."
+            erklaerung = "Schild „eingeschränktes Halteverbot“ (286, roter Kreis mit rotem Schrägstrich) – nur kurzes Halten erlaubt, Parken verboten."
         ),
         Tatbestand(
             tbNr = "141100",
@@ -305,7 +305,7 @@ object TatbestandCatalog {
             beschreibung = "Sie parkten auf einem Radweg (Zeichen 237).",
             vorschlagsText = "TBNR 141100: Sie parkten auf einem Radweg (Zeichen 237).",
             keywords = listOf("radweg", "zeichen 237", "fahrrad"),
-            erklärung = "Blaues Schild mit weißem Fahrrad (237) – der Radweg ist blockiert, Radfahrer müssen auf die Straße."
+            erklaerung = "Blaues Schild mit weißem Fahrrad (237) – der Radweg ist blockiert, Radfahrer müssen auf die Straße."
         ),
         Tatbestand(
             tbNr = "141174",
@@ -313,7 +313,7 @@ object TatbestandCatalog {
             beschreibung = "Sie parkten auf einem Geh- und Radweg (Zeichen 240/241).",
             vorschlagsText = "TBNR 141174: Sie parkten auf einem Geh- und Radweg (Zeichen 240/241).",
             keywords = listOf("gehweg", "radweg", "zeichen 240", "241", "kombiniert"),
-            erklärung = "Schild 240/241 (Fußgänger + Fahrrad) – kombinierter Weg blockiert."
+            erklaerung = "Schild 240/241 (Fußgänger + Fahrrad) – kombinierter Weg blockiert."
         ),
         Tatbestand(
             tbNr = "141402",
@@ -321,7 +321,7 @@ object TatbestandCatalog {
             beschreibung = "Sie parkten in einem Abstand von weniger als 15 Metern von einem Haltestellenschild (Zeichen 224).",
             vorschlagsText = "TBNR 141402: Sie parkten in einem Abstand von weniger als 15 Metern von einem Haltestellenschild (Zeichen 224).",
             keywords = listOf("bushaltestelle", "haltestellenschild", "zeichen 224", "bus", "15 metern"),
-            erklärung = "Weniger als 15 m vor einem Bushaltestellenschild (224) geparkt – Busse können nicht halten."
+            erklaerung = "Weniger als 15 m vor einem Bushaltestellenschild (224) geparkt – Busse können nicht halten."
         ),
         Tatbestand(
             tbNr = "112484",
@@ -329,7 +329,7 @@ object TatbestandCatalog {
             beschreibung = "Sie parkten auf einem Fußgängerüberweg.",
             vorschlagsText = "TBNR 112484: Sie parkten auf einem Fußgängerüberweg.",
             keywords = listOf("zebrastreifen", "fußgängerüberweg", "überweg"),
-            erklärung = "Auf einem Zebrastreifen geparkt – Fußgänger werden gefährdet."
+            erklaerung = "Auf einem Zebrastreifen geparkt – Fußgänger werden gefährdet."
         ),
         Tatbestand(
             tbNr = "113301",
@@ -337,7 +337,7 @@ object TatbestandCatalog {
             beschreibung = "Sie parkten bei Zeichen 314/315, ohne die durch Zusatzzeichen vorgeschriebene Parkscheibe (Bild 318) von außen gut lesbar im oder am Fahrzeug angebracht zu haben.",
             vorschlagsText = "TBNR 113301: Sie parkten bei Zeichen 314/315, ohne die durch Zusatzzeichen vorgeschriebene Parkscheibe (Bild 318) von außen gut lesbar im oder am Fahrzeug angebracht zu haben.",
             keywords = listOf("parkscheibe", "zeichen 314", "315", "parkschein"),
-            erklärung = "Parkscheiben-Pflicht (Zusatzzeichen zum Parkplatz-Schild 314/315) – keine gültige Parkscheibe im Auto."
+            erklaerung = "Parkscheiben-Pflicht (Zusatzzeichen zum Parkplatz-Schild 314/315) – keine gültige Parkscheibe im Auto."
         ),
         Tatbestand(
             tbNr = "112464",
@@ -345,7 +345,7 @@ object TatbestandCatalog {
             beschreibung = "Sie parkten unzulässig in der zweiten Reihe.",
             vorschlagsText = "TBNR 112464: Sie parkten unzulässig in der zweiten Reihe.",
             keywords = listOf("zweite reihe", "doppelt"),
-            erklärung = "Hinter einem bereits geparkten Auto in zweiter Reihe geparkt – der Verkehr wird blockiert."
+            erklaerung = "Hinter einem bereits geparkten Auto in zweiter Reihe geparkt – der Verkehr wird blockiert."
         ),
         Tatbestand(
             tbNr = "142284",
@@ -353,7 +353,7 @@ object TatbestandCatalog {
             beschreibung = "Sie parkten unberechtigt auf einem Parkplatz für elektrisch betriebene Fahrzeuge (Zeichen 314/315) mit Zusatzzeichen.",
             vorschlagsText = "TBNR 142284: Sie parkten unberechtigt auf einem Parkplatz für elektrisch betriebene Fahrzeuge (Zeichen 314/315) mit Zusatzzeichen.",
             keywords = listOf("e-parkplatz", "ladesäule", "elektro", "314", "315"),
-            erklärung = "E-Ladeplatz blockiert, ohne zu laden – andere E-Autos können nicht laden."
+            erklaerung = "E-Ladeplatz blockiert, ohne zu laden – andere E-Autos können nicht laden."
         ),
     )
 

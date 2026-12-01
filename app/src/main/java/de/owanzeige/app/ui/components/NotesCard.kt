@@ -102,13 +102,15 @@ fun NotesCard(
                             }
                         }
                     }
-                    if (!draft?.notes.isNullOrBlank()) {
-                        Text("Notizen:", style = MaterialTheme.typography.bodyMedium)
-                        Text(draft!!.notes, style = MaterialTheme.typography.bodySmall)
-                    }
-                    if (!draft?.freeText.isNullOrBlank()) {
-                        Text("Beschreibung:", style = MaterialTheme.typography.bodyMedium)
-                        Text(draft!!.freeText, style = MaterialTheme.typography.bodySmall)
+                    if (draft != null) {
+                        if (draft.notes.isNotBlank()) {
+                            Text("Notizen:", style = MaterialTheme.typography.bodyMedium)
+                            Text(draft.notes, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (draft.freeText.isNotBlank()) {
+                            Text("Beschreibung:", style = MaterialTheme.typography.bodyMedium)
+                            Text(draft.freeText, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
 
