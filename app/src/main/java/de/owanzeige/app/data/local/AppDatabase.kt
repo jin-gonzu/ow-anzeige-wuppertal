@@ -11,15 +11,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * Die Room-Datenbank der App. Room liegt als Abstraktionsschicht über SQLite –
  * wir schreiben kein SQL von Hand, sondern arbeiten mit Entities und DAOs.
  *
- * version = 6: In "tat_data" wurde die Spalte "dauer" entfernt (wird nicht gebraucht).
+ * version = 7: Neue Tabelle "tat_photo" – ein Vorgang kann mehrere Fotos haben
+ * (Mehrfachauswahl aus der Galerie). Bestehende Einzel-Fotos aus
+ * tat_data.photoFileName werden als erstes Foto übernommen.
  * Bei Änderungen am Datenbankschema später die Version erhöhen
  * und eine Migration ergänzen.
  */
 // exportSchema = false: Wir verzichten auf den JSON-Schema-Export (nötig für
 // Migrationstests) – spart eine KSP-Warnung und ist für diese App nicht nötig.
 @Database(
-    entities = [DraftEntity::class, WitnessEntity::class, TatDataEntity::class],
-    version = 6,
+    entities = [DraftEntity::class, WitnessEntity::class, TatDataEntity::class, TatPhotoEntity::class],
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -29,6 +31,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun witnessDao(): WitnessDao
 
     abstract fun tatDataDao(): TatDataDao
+
+    abstract fun tatPhotoDao(): TatPhotoDao
 
     companion object {
         /**
@@ -175,6 +179,30 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Migration 6 → 7: legt die Tabelle für mehrere Fotos pro Vorgang an.
+         * Bestehende Einzel-Fotos (tat_data.photoFileName) werden als jeweils
+         * erstes Foto (Hauptfoto, sortOrder 0) in die neue Tabelle übernommen.
+         * Alle übrigen Daten bleiben unverändert.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tat_photo` (" +
+                            "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`categoryId` TEXT NOT NULL, " +
+                            "`fileName` TEXT NOT NULL, " +
+                            "`sortOrder` INTEGER NOT NULL, " +
+                            "`createdAt` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "INSERT INTO `tat_photo` (categoryId, fileName, sortOrder, createdAt) " +
+                            "SELECT categoryId, photoFileName, 0, updatedAt FROM `tat_data` " +
+                            "WHERE photoFileName != ''"
+                )
+            }
+        }
+
         // @Volatile: alle Threads sehen sofort die aktuellste Instanz.
         @Volatile
         private var instance: AppDatabase? = null
@@ -193,7 +221,7 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                     // Migrationen: bei neuer Version werden die bestehenden Daten
                     // nicht gelöscht, sondern per Migration überführt.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build().also { instance = it }
             }
     }

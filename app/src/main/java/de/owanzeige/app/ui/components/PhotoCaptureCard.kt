@@ -8,11 +8,15 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.Button
@@ -24,6 +28,7 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -34,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -46,17 +52,21 @@ import de.owanzeige.app.viewmodel.TatDataViewModel
 import java.io.File
 
 /**
- * Karte „Foto aufnehmen“ auf dem Kategorie-Detail-Screen:
+ * Karte „Foto aufnehmen oder auswählen“ auf dem Kategorie-Detail-Screen:
  *  - Foto per Kamera-App schießen (ACTION_IMAGE_CAPTURE, Datei im app-privaten
  *    Dauerspeicher unter filesDir/tat_photos – überlebt auch Cache-Bereinigungen),
- *  - ODER ein vorhandenes Bild aus der Galerie auswählen (Photo Picker, keine
- *    Berechtigung nötig; das Bild wird in den app-privaten Dauerspeicher kopiert),
- *  - Foto lokal per ML Kit OCR auslesen (on-device – das Foto verlässt das Gerät nicht),
- *  - erkannte Tat-/Fahrzeugdaten heuristisch in editierbare Felder übernehmen.
+ *  - ODER mehrere vorhandene Bilder aus der Galerie auswählen (Photo Picker,
+ *    keine Berechtigung nötig; jedes Bild wird in den app-privaten Dauerspeicher
+ *    kopiert),
+ *  - jedes Foto wird automatisch so komprimiert, dass es später über das
+ *    Stadt-Formular hochgeladen werden kann (dort gilt: max. 5 MB pro Bild),
+ *  - das erste Foto wird lokal per ML Kit OCR ausgelesen und die Farbe aus den
+ *    Pixeln geschätzt (alles on-device – die Fotos verlassen das Gerät nicht),
+ *  - erkannte Tat-/Fahrzeugdaten werden heuristisch in editierbare Felder übernommen.
  *
- * Das Foto wird dauerhaft gespeichert, damit es später hochgeladen werden kann.
- * Die Erkennung ist best-effort: Der Nutzer prüft und korrigiert die Felder,
- * bevor sie im Portal-Screen kopiert/übernommen werden.
+ * Ein Vorgang kann mehrere Fotos haben; jedes kann einzeln wieder gelöscht
+ * werden. Die Erkennung ist best-effort: Der Nutzer prüft und korrigiert die
+ * Felder, bevor sie im Portal-Screen kopiert/übernommen werden.
  */
 @Composable
 fun PhotoCaptureCard(
@@ -65,6 +75,10 @@ fun PhotoCaptureCard(
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
+    val photos by viewModel.photos.collectAsState()
+
+    /** Maximale Anzahl Bilder pro Mehrfachauswahl (der Picker erlaubt max. 5). */
+    val maxPickItems = 5
 
     // Uri für das nächste Kamera-Foto (app-privater Dauerspeicher + FileProvider).
     var photoUri by remember { mutableStateOf<Uri?>(null) }
@@ -76,15 +90,15 @@ fun PhotoCaptureCard(
         }
     }
 
-    // Photo Picker (Android-System-Galerie-Auswahl; braucht keine
+    // Photo Picker mit MEHRFACHAUSWAHL (Android-System-Galerie; braucht keine
     // Storage-Berechtigung und respektiert die private Foto-Auswahl des Nutzers).
-    val pickImage = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
-            // Bild aus der Galerie in den app-privaten Dauerspeicher kopieren,
-            // damit es unabhängig von der Galerie dauerhaft verfügbar ist.
-            viewModel.onPhotoPicked(uri)
+    val pickImages = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(maxItems = maxPickItems)
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            // Jedes Bild aus der Galerie wird in den app-privaten Dauerspeicher
+            // kopiert, damit es unabhängig von der Galerie dauerhaft verfügbar ist.
+            viewModel.onPhotosPicked(uris)
         }
     }
 
@@ -101,11 +115,15 @@ fun PhotoCaptureCard(
                 style = MaterialTheme.typography.titleMedium
             )
             Text(
-                text = "Fotografieren Sie das Fahrzeug oder wählen Sie ein vorhandenes Bild " +
-                        "aus der Galerie. Der Text wird lokal auf dem Gerät per OCR erkannt " +
-                        "(Kennzeichen, Hersteller, Farbe); Adresse und Zeitpunkt der Tat " +
-                        "kommen aus den Foto-Metadaten (GPS, Aufnahmezeit). Bitte danach prüfen " +
-                        "und korrigieren. Das Foto bleibt dauerhaft in der App gespeichert.",
+                text = "Fotografieren Sie das Fahrzeug oder wählen Sie ein oder mehrere " +
+                        "vorhandene Bilder aus der Galerie (max. $maxPickItems pro Auswahl, " +
+                        "wiederholbar). Der Text des ersten Fotos wird lokal auf dem Gerät per " +
+                        "OCR erkannt (Kennzeichen, Hersteller), die Farbe aus den Bildpixeln " +
+                        "geschätzt; Adresse und Zeitpunkt der Tat kommen aus den Foto-" +
+                        "Metadaten (GPS, Aufnahmezeit). Jedes Foto wird automatisch unter " +
+                        "5 MB komprimiert, damit der Upload im Stadt-Formular möglich ist. " +
+                        "Bitte danach prüfen und korrigieren. Die Fotos bleiben dauerhaft " +
+                        "in der App gespeichert.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -133,11 +151,12 @@ fun PhotoCaptureCard(
                 )
             }
 
-            // Galerie-Auswahl: Das Original bleibt in der Galerie, die Kopie liegt
-            // im app-privaten Dauerspeicher (Datenschutz: alles bleibt lokal).
+            // Galerie-Auswahl mit Mehrfachauswahl: Das Original bleibt in der
+            // Galerie, die Kopien liegen im app-privaten Dauerspeicher
+            // (Datenschutz: alles bleibt lokal).
             OutlinedButton(
                 onClick = {
-                    pickImage.launch(
+                    pickImages.launch(
                         PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                     )
                 },
@@ -145,33 +164,57 @@ fun PhotoCaptureCard(
             ) {
                 Icon(Icons.Filled.PhotoLibrary, contentDescription = null)
                 Text(
-                    text = "Bild aus der Galerie auswählen",
+                    text = "Bilder aus der Galerie auswählen (mehrere möglich)",
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
 
-            // Vorschau des gespeicherten Fotos – zeigt dem Nutzer, dass das Bild
-            // dauerhaft vorliegt und später hochgeladen werden kann.
-            val photoFile = remember(state.photoFileName) {
-                viewModel.photoFileFor(state.photoFileName)
-            }
-            photoFile?.let { file ->
-                val preview = remember(file) { decodeScaledBitmap(file, maxDim = 1024) }
-                preview?.let { bmp ->
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = "Gespeichertes Tat-Foto",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
-                    )
-                }
+            // Vorschau aller gespeicherten Fotos des Vorgangs – jedes Foto kann
+            // einzeln gelöscht werden. Das erste Foto ist das Hauptfoto, auf
+            // dessen Basis OCR und Farbschätzung laufen.
+            if (photos.isNotEmpty()) {
                 Text(
-                    text = "Foto gespeichert: ${file.name}",
+                    text = "${photos.size} Foto(s) gespeichert – das erste dient der Erkennung:",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(photos, key = { it.id }) { photo ->
+                        val file = remember(photo.fileName) {
+                            viewModel.photoFileFor(photo.fileName)
+                        }
+                        file?.let {
+                            val preview = remember(file) { decodeScaledBitmap(file, maxDim = 512) }
+                            preview?.let { bmp ->
+                                Box {
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = "Gespeichertes Tat-Foto ${photo.fileName}",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(width = 140.dp, height = 100.dp)
+                                    )
+                                    // Löschen-Button oben rechts über dem Thumbnail.
+                                    IconButton(
+                                        onClick = { viewModel.deletePhoto(photo) },
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(32.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Close,
+                                            contentDescription = "Foto ${photo.fileName} löschen",
+                                            tint = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             if (state.status.isNotBlank()) {

@@ -122,6 +122,10 @@ dependencies {
     // EXIF-Metadaten des Fotos auslesen (GPS-Koordinaten, Aufnahmezeit) – lokal.
     implementation("androidx.exifinterface:exifinterface:1.4.1")
 
+    // Unit-Tests (JVM): reine Logik-Tests ohne Android-Runtime/Emulator,
+    // z. B. Farb-Mapping des VehicleColorEstimator.
+    testImplementation("junit:junit:4.13.2")
+
     // Nur für die Vorschau in Android Studio (Debug-Builds).
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
