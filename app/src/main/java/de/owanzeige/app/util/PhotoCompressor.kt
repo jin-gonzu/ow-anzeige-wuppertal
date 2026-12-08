@@ -69,7 +69,12 @@ object PhotoCompressor {
                 val temp = File(file.parentFile, "${file.name}.tmp")
                 val bitmap = decodeScaled(file, step.maxDim) ?: continue
                 val rotated = applyExifOrientation(file, bitmap)
-                rotated.compress(Bitmap.CompressFormat.JPEG, step.quality, temp.outputStream())
+                // use: Bitmap.compress schließt den Stream NICHT selbst – ohne
+                // use würde bei jedem Komprimierungsschritt ein File-Descriptor
+                // bis zur nächsten Garbage Collection offen bleiben.
+                temp.outputStream().use { out ->
+                    rotated.compress(Bitmap.CompressFormat.JPEG, step.quality, out)
+                }
                 if (rotated !== bitmap) bitmap.recycle()
                 rotated.recycle()
                 if (temp.length() in 1..maxBytes) {

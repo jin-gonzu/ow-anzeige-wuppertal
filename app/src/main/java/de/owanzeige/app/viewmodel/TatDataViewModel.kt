@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -86,18 +87,12 @@ class TatDataViewModel(
     init {
         viewModelScope.launch {
             repository.observe(categoryId).collect { tat ->
-                _uiState.value = TatUiState(
-                    adresse = tat?.adresse ?: "",
-                    tatzeit = tat?.tatzeit ?: "",
-                    fahrzeugArt = tat?.fahrzeugArt ?: "",
-                    hersteller = tat?.hersteller ?: "",
-                    farbe = tat?.farbe ?: "",
-                    kennzeichen = tat?.kennzeichen ?: "",
-                    tatbestand = tat?.tatbestand ?: "",
-                    ocrText = tat?.ocrText ?: "",
-                    photoFileName = tat?.photoFileName ?: "",
-                    updatedAt = tat?.updatedAt?.takeIf { it > 0L }
-                )
+                // Rebuild aus der DB – der Statustext existiert nicht in der
+                // DB und wird deshalb bewusst aus dem aktuellen Zustand
+                // erhalten (Details: uiStateFromDb). update {} statt direktem
+                // Schreiben: Der Import schreibt parallel vom IO-Dispatcher,
+                // update {} (atomares CAS) verhindert Lost Updates.
+                _uiState.update { current -> uiStateFromDb(tat, current.status) }
             }
         }
         viewModelScope.launch {
@@ -114,7 +109,7 @@ class TatDataViewModel(
     fun onTatbestandChange(v: String) = update { it.copy(tatbestand = v) }
 
     private fun update(transform: (TatUiState) -> TatUiState) {
-        _uiState.value = transform(_uiState.value)
+        _uiState.update(transform)
         save()
     }
 
@@ -154,7 +149,7 @@ class TatDataViewModel(
             photoFileFor(photo.fileName)?.delete()
             if (_uiState.value.photoFileName == photo.fileName) {
                 val nextMain = repository.photosOnce(categoryId).firstOrNull()?.fileName ?: ""
-                _uiState.value = _uiState.value.copy(photoFileName = nextMain)
+                _uiState.update { it.copy(photoFileName = nextMain) }
                 save()
             }
         }
@@ -173,16 +168,22 @@ class TatDataViewModel(
      */
     private suspend fun importPhotos(uris: List<Uri>, fromCamera: Boolean) {
         if (uris.isEmpty()) return
-        _uiState.value = _uiState.value.copy(status = "Foto(s) werden übernommen …")
+        _uiState.update { it.copy(status = STATUS_IMPORTING) }
         val context = getApplication<Application>()
-        val dir = File(context.filesDir, "tat_photos").apply { mkdirs() }
-        var imported = 0
-        var error: String = ""
 
-        for ((index, uri) in uris.withIndex()) {
-            try {
-                val file = withContext(Dispatchers.IO) {
-                    if (fromCamera) {
+        // Kompletter Import (Kopieren, EXIF, Komprimierung, DB) auf dem IO-
+        // Dispatcher: Dekodieren und Schreiben großer Kamera-Fotos auf dem
+        // Main-Thread würde die UI sichtbar ruckeln lassen. StateFlow-Updates
+        // sind threadsicher, der Wechsel ist also unproblematisch.
+        withContext(Dispatchers.IO) {
+            val dir = File(context.filesDir, "tat_photos").apply { mkdirs() }
+            var imported = 0
+            var error: String = ""
+            var compressionFailed = false
+
+            for ((index, uri) in uris.withIndex()) {
+                try {
+                    val file = if (fromCamera) {
                         // Kamera-Foto: liegt bereits im Dauerspeicher (FileProvider).
                         File(uri.path ?: throw IllegalStateException("Ungültige Foto-Uri"))
                     } else {
@@ -194,38 +195,39 @@ class TatDataViewModel(
                         } ?: throw IllegalStateException("Bild konnte nicht geöffnet werden")
                         target
                     }
+
+                    // EXIF zuerst lesen (GPS/Aufnahmezeit) – nur für den Hauptfoto-Kandidaten
+                    // nötig, da nur dessen Metadaten in die Felder übernommen werden.
+                    val isMainCandidate = _uiState.value.photoFileName.isBlank()
+                    val meta = if (isMainCandidate) PhotoMetadata.read(context, file) else null
+
+                    // Komprimieren, damit der Upload im Stadt-Formular (max. 5 MB) klappt.
+                    // Schlägt das fehl (z. B. nicht dekodierbares Bild), wird das Foto
+                    // trotzdem gespeichert, aber der Nutzer muss gewarnt werden –
+                    // sonst scheitert der Upload später stumm.
+                    if (!PhotoCompressor.ensureUnderLimit(file)) {
+                        compressionFailed = true
+                    }
+
+                    repository.addPhoto(categoryId, file.name)
+                    imported++
+
+                    if (isMainCandidate) {
+                        analyzeAsMainPhoto(file, text = null, meta = meta)
+                    }
+                } catch (e: Exception) {
+                    error = e.message ?: "unbekannter Fehler"
                 }
-
-                // EXIF zuerst lesen (GPS/Aufnahmezeit) – nur für den Hauptfoto-Kandidaten
-                // nötig, da nur dessen Metadaten in die Felder übernommen werden.
-                val isMainCandidate = _uiState.value.photoFileName.isBlank()
-                val meta = if (isMainCandidate) PhotoMetadata.read(context, file) else null
-
-                // Komprimieren, damit der Upload im Stadt-Formular (max. 5 MB) klappt.
-                PhotoCompressor.ensureUnderLimit(file)
-
-                repository.addPhoto(categoryId, file.name)
-                imported++
-
-                if (isMainCandidate) {
-                    analyzeAsMainPhoto(file, text = null, meta = meta)
-                }
-            } catch (e: Exception) {
-                error = e.message ?: "unbekannter Fehler"
             }
-        }
 
-        // Import-Ergebnis in den Status übernehmen – aber eine Analyse-Meldung
-        // (z. B. „Kein Text auf dem Foto erkannt.") nicht wieder überschreiben.
-        val importStatus = when {
-            imported == 0 -> "Kein Bild konnte übernommen werden: $error"
-            error.isNotBlank() -> "Fotos übernommen (mind. 1 Fehler: $error)"
-            else -> ""
-        }
-        if (importStatus.isNotBlank()) {
-            _uiState.value = _uiState.value.copy(status = importStatus)
-        } else if (_uiState.value.status.startsWith("Foto wird")) {
-            _uiState.value = _uiState.value.copy(status = "")
+            // Import-Ergebnis in den Status übernehmen. Die Regeln (Fehler vor
+            // Warnung, Analyse-Meldung bleibt stehen) steckt in der reinen,
+            // getesteten Funktion endOfImportStatus. update {} hält Lesen und
+            // Schreiben atomar – kein Check-then-Act gegenüber dem Main-Thread.
+            _uiState.update { current ->
+                val endStatus = endOfImportStatus(imported, error, compressionFailed, current.status)
+                if (endStatus != current.status) current.copy(status = endStatus) else current
+            }
         }
     }
 
@@ -240,7 +242,7 @@ class TatDataViewModel(
      * @param meta  vorher gelesene EXIF-Metadaten oder null
      */
     private suspend fun analyzeAsMainPhoto(file: File, text: String?, meta: PhotoMeta?) {
-        _uiState.value = _uiState.value.copy(status = "Foto wird analysiert …")
+        _uiState.update { it.copy(status = "Foto wird analysiert …") }
         try {
             val context = getApplication<Application>()
             // OCR lokal per ML Kit (on-device – das Foto verlässt das Gerät nicht).
@@ -257,35 +259,38 @@ class TatDataViewModel(
 
             // Farbe: Die OCR findet sie praktisch nie als Text auf dem Foto –
             // deshalb wird sie zusätzlich aus den Pixeln geschätzt (best-effort,
-            // der Nutzer prüft und korrigiert wie bei allen Feldern).
-            val farbe = parsed.farbe.ifBlank {
+            // der Nutzer prüft und korrigiert wie bei allen Feldern). Nur nötig,
+            // wenn die OCR sie nicht erkannt hat.
+            val colorEstimate = if (parsed.farbe.isBlank()) {
                 VehicleColorEstimator.estimateFromFile(file) ?: ""
+            } else {
+                ""
             }
 
-            // Adresse und Zeitpunkt kommen aus den EXIF-Metadaten (GPS,
-            // DateTimeOriginal) und füllen die Felder, die die OCR nicht liefern konnte.
-            val merged = parsed.copy(
-                farbe = farbe,
-                adresse = parsed.adresse.ifBlank { meta?.adresse ?: "" },
-                tatzeit = meta?.dateTime?.ifBlank { parsed.tatzeit } ?: parsed.tatzeit
-            )
-            _uiState.value = _uiState.value.copy(
-                adresse = merged.adresse,
-                tatzeit = merged.tatzeit,
-                fahrzeugArt = merged.fahrzeugArt,
-                hersteller = merged.hersteller,
-                farbe = merged.farbe,
-                kennzeichen = merged.kennzeichen,
-                tatbestand = merged.tatbestand,
-                ocrText = ocrText,
-                photoFileName = file.name,
-                status = if (ocrText.isBlank()) "Kein Text auf dem Foto erkannt." else ""
-            )
+            // Ergebnisse in die Felder mischen – ohne bereits eingegebene
+            // Nutzereingaben mit leeren Erkennungen zu überschreiben
+            // (Regeln in der reinen, getesteten Funktion mergeAnalysisIntoState).
+            // Adresse und Zeitpunkt kommen bevorzugt aus den EXIF-Metadaten.
+            // update {} hält das Einmischen atomar: Eine parallel laufende
+            // Nutzereingabe (Main-Thread) kann dabei nicht verloren gehen.
+            _uiState.update { current ->
+                val merged = mergeAnalysisIntoState(
+                    state = current,
+                    parsed = parsed,
+                    ocrText = ocrText,
+                    meta = meta,
+                    colorEstimate = colorEstimate
+                )
+                merged.copy(
+                    photoFileName = file.name,
+                    status = if (ocrText.isBlank()) "Kein Text auf dem Foto erkannt." else ""
+                )
+            }
             save()
         } catch (e: Exception) {
-            _uiState.value = _uiState.value.copy(
-                status = "Foto konnte nicht analysiert werden: ${e.message}"
-            )
+            _uiState.update {
+                it.copy(status = "Foto konnte nicht analysiert werden: ${e.message}")
+            }
         }
     }
 
@@ -326,7 +331,11 @@ class TatDataViewModel(
                     photoFileName = s.photoFileName
                 )
             )
-            _uiState.value = s.copy(updatedAt = System.currentTimeMillis())
+            // Nur updatedAt zurückmelden – NICHT den ganzen (mittlerweile
+            // veralteten) Snapshot s: Der Nutzer kann während der DB-Operation
+            // weitergetippt haben; einZurückschreiben von s würde seine
+            // Eingaben still löschen. update {} mischt nur das Zeitfeld ein.
+            _uiState.update { it.copy(updatedAt = System.currentTimeMillis()) }
         }
     }
 }

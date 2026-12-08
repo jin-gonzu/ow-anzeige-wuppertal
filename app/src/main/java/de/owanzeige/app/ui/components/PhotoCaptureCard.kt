@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,8 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.owanzeige.app.data.TatbestandCatalog
 import de.owanzeige.app.viewmodel.TatDataViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -187,7 +190,17 @@ fun PhotoCaptureCard(
                             viewModel.photoFileFor(photo.fileName)
                         }
                         file?.let {
-                            val preview = remember(file) { decodeScaledBitmap(file, maxDim = 512) }
+                            // Dekodierung bewusst NICHT in remember während der
+                            // Komposition: Datei-I/O + Bitmap-Decode auf dem
+                            // UI-Thread würde bei mehreren großen Kamera-Fotos
+                            // die Liste sichtbar ruckeln lassen (bis zum ANR).
+                            // produceState + Dispatchers.IO laden asynchron;
+                            // bis dahin bleibt der Platz schlicht leer.
+                            val preview by produceState<Bitmap?>(initialValue = null, file) {
+                                value = withContext(Dispatchers.IO) {
+                                    decodeScaledBitmap(file, maxDim = 512)
+                                }
+                            }
                             preview?.let { bmp ->
                                 Box {
                                     Image(
