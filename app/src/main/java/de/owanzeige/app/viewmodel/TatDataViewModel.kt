@@ -182,40 +182,61 @@ class TatDataViewModel(
             var compressionFailed = false
 
             for ((index, uri) in uris.withIndex()) {
+                // Aufräumen im Fehlerfall: Datei und Registrierung müssen
+                // synchron bleiben – eine nur teilweise kopierte Galerie-Datei
+                // oder ein nicht registriertes Kamera-Foto wird wieder
+                // gelöscht, damit keine verwaisten Dateien im Dauerspeicher
+                // liegen bleiben.
+                var file: File? = null
+                var registered = false
                 try {
-                    val file = if (fromCamera) {
+                    val f = if (fromCamera) {
                         // Kamera-Foto: liegt bereits im Dauerspeicher (FileProvider).
                         File(uri.path ?: throw IllegalStateException("Ungültige Foto-Uri"))
                     } else {
                         // Galerie-Bild: Kopie im app-privaten Dauerspeicher anlegen,
                         // damit es unabhängig von der Galerie dauerhaft verfügbar ist.
-                        val target = File(dir, "tat_galerie_${System.currentTimeMillis()}_$index.jpg")
+                        // Die Endung richtet sich nach dem tatsächlichen Bildtyp
+                        // (JPEG, PNG, HEIC, …), nicht pauschal nach „jpg".
+                        val mime = context.contentResolver.getType(uri)
+                        val target = File(
+                            dir,
+                            "tat_galerie_${System.currentTimeMillis()}_$index." +
+                                    imageExtensionForMime(mime)
+                        )
                         context.contentResolver.openInputStream(uri)?.use { input ->
                             target.outputStream().use { output -> input.copyTo(output) }
                         } ?: throw IllegalStateException("Bild konnte nicht geöffnet werden")
                         target
                     }
+                    file = f
 
                     // EXIF zuerst lesen (GPS/Aufnahmezeit) – nur für den Hauptfoto-Kandidaten
                     // nötig, da nur dessen Metadaten in die Felder übernommen werden.
                     val isMainCandidate = _uiState.value.photoFileName.isBlank()
-                    val meta = if (isMainCandidate) PhotoMetadata.read(context, file) else null
+                    val meta = if (isMainCandidate) PhotoMetadata.read(context, f) else null
 
                     // Komprimieren, damit der Upload im Stadt-Formular (max. 5 MB) klappt.
                     // Schlägt das fehl (z. B. nicht dekodierbares Bild), wird das Foto
                     // trotzdem gespeichert, aber der Nutzer muss gewarnt werden –
                     // sonst scheitert der Upload später stumm.
-                    if (!PhotoCompressor.ensureUnderLimit(file)) {
+                    if (!PhotoCompressor.ensureUnderLimit(f)) {
                         compressionFailed = true
                     }
 
-                    repository.addPhoto(categoryId, file.name)
+                    repository.addPhoto(categoryId, f.name)
+                    registered = true
                     imported++
 
                     if (isMainCandidate) {
-                        analyzeAsMainPhoto(file, text = null, meta = meta)
+                        analyzeAsMainPhoto(f, text = null, meta = meta)
                     }
                 } catch (e: Exception) {
+                    // Nur aufräumen, solange die Datei noch NICHT registriert
+                    // ist – nach addPhoto gehört sie dem Vorgang und bleibt.
+                    if (!registered) {
+                        file?.delete()
+                    }
                     error = e.message ?: "unbekannter Fehler"
                 }
             }
@@ -249,10 +270,18 @@ class TatDataViewModel(
             val ocrText = text ?: run {
                 val image = InputImage.fromFilePath(context, Uri.fromFile(file))
                 val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-                suspendCancellableCoroutine { cont ->
-                    recognizer.process(image)
-                        .addOnSuccessListener { cont.resume(it.text) }
-                        .addOnFailureListener { cont.resume("") }
+                try {
+                    suspendCancellableCoroutine { cont ->
+                        recognizer.process(image)
+                            .addOnSuccessListener { cont.resume(it.text) }
+                            .addOnFailureListener { cont.resume("") }
+                        // ViewModel weg (Screen verlassen)? Dann den nativen
+                        // Recognizer sofort freigeben, statt ihn zu leaken.
+                        cont.invokeOnCancellation { recognizer.close() }
+                    }
+                } finally {
+                    // close() ist idempotent – auch nach einem Abbruch sicher.
+                    recognizer.close()
                 }
             }
             val parsed = OcrParser.parse(ocrText)

@@ -126,6 +126,10 @@ dependencies {
     // z. B. Farb-Mapping des VehicleColorEstimator.
     testImplementation("junit:junit:4.13.2")
 
+    // Robolectric: JVM-Tests mit emulierter Android-Runtime (SQLite inklusive).
+    // Ermöglicht den Room-Migrationstest (6 -> 7) ohne Emulator/Gerät.
+    testImplementation("org.robolectric:robolectric:4.14.1")
+
     // Nur für die Vorschau in Android Studio (Debug-Builds).
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

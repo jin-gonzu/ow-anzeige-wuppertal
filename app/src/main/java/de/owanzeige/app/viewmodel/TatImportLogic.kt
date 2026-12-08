@@ -14,6 +14,34 @@ import de.owanzeige.app.util.PhotoMeta
 internal const val STATUS_IMPORTING = "Foto(s) werden übernommen …"
 
 /**
+ * Dateiendung für eine Galerie-Kopie anhand des MIME-Typs der Quelle.
+ *
+ * Hintergrund: Der Photo Picker liefert neben JPEG auch PNG, Webp oder HEIC.
+ * Eine Kopie, die immer „.jpg" heißt, obwohl sie HEIC enthält, ist irreführend
+ * und kann später bei Verarbeitungsschritten (Dekodieren, Upload) scheitern,
+ * die sich an der Endung orientieren. Die Endung wird deshalb aus dem
+ * ContentResolver-MIME-Typ abgeleitet.
+ *
+ * Unbekannter/fehlender Typ: „jpg" als pragmatischer Standard – der Photo
+ * Picker (ImageOnly) liefert praktisch immer einen Bild-Typ, und JPEG ist der
+ * üblichste Fall.
+ *
+ * @param mime MIME-Typ aus ContentResolver.getType (z. B. „image/heic")
+ *             oder null, wenn die Quelle keinen Typ angibt
+ * @return Dateiendung ohne Punkt (z. B. „heic")
+ */
+internal fun imageExtensionForMime(mime: String?): String =
+    when (mime?.substringBefore(';')?.trim()?.lowercase()) {
+        "image/jpeg", "image/jpg" -> "jpg"
+        "image/png" -> "png"
+        "image/webp" -> "webp"
+        "image/heic", "image/heif" -> "heic"
+        "image/gif" -> "gif"
+        "image/bmp" -> "bmp"
+        else -> "jpg"
+    }
+
+/**
  * Berechnet den Statustext am Ende eines Foto-Imports.
  *
  * Priorität (höchste zuerst):

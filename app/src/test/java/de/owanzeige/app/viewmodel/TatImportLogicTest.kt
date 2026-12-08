@@ -129,6 +129,35 @@ class TatImportLogicTest {
         assertNull(rebuilt.updatedAt)
     }
 
+    // ---------- imageExtensionForMime ----------
+
+    @Test
+    fun `Bekannte Bildtypen erhalten ihre korrekte Endung`() {
+        // Kern-Regression des QA-Reviews: HEIC-Kopien hießen vorher pauschal
+        // „.jpg" – irreführend und fehleranfällig bei typbasierten Schritten.
+        assertEquals("heic", imageExtensionForMime("image/heic"))
+        assertEquals("heic", imageExtensionForMime("image/heif"))
+        assertEquals("jpg", imageExtensionForMime("image/jpeg"))
+        assertEquals("png", imageExtensionForMime("image/png"))
+        assertEquals("webp", imageExtensionForMime("image/webp"))
+        assertEquals("gif", imageExtensionForMime("image/gif"))
+        assertEquals("bmp", imageExtensionForMime("image/bmp"))
+    }
+
+    @Test
+    fun `MIME-Typen mit Parametern und Grossschreibung werden normalisiert`() {
+        assertEquals("jpg", imageExtensionForMime("IMAGE/JPEG"))
+        assertEquals("jpg", imageExtensionForMime("image/jpeg; charset=utf-8"))
+        assertEquals("png", imageExtensionForMime(" image/png "))
+    }
+
+    @Test
+    fun `Unbekannter oder fehlender MIME-Typ faellt auf jpg zurueck`() {
+        assertEquals("jpg", imageExtensionForMime(null))
+        assertEquals("jpg", imageExtensionForMime(""))
+        assertEquals("jpg", imageExtensionForMime("application/pdf"))
+    }
+
     // ---------- mergeAnalysisIntoState ----------
 
     @Test

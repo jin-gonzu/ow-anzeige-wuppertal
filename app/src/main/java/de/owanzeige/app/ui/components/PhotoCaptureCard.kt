@@ -90,6 +90,10 @@ fun PhotoCaptureCard(
     ) { success ->
         if (success) {
             photoUri?.let { viewModel.onPhotoTaken(it) }
+        } else {
+            // Abbruch: Die vor dem Start angelegte (leere) Datei wieder
+            // entfernen, sonst sammeln sich verwaiste Dateien im Dauerspeicher.
+            photoUri?.path?.let { path -> File(path).delete() }
         }
     }
 
@@ -196,9 +200,21 @@ fun PhotoCaptureCard(
                             // die Liste sichtbar ruckeln lassen (bis zum ANR).
                             // produceState + Dispatchers.IO laden asynchron;
                             // bis dahin bleibt der Platz schlicht leer.
+                            // awaitDispose + recycle: Sobald das Foto aus der
+                            // Komposition fällt (gescrollt/gelöscht), wird das
+                            // Bitmap recycelt statt auf die GC zu warten – bei
+                            // mehreren großen Vorschau-Bitmaps Relevantes für
+                            // den Speicherdruck.
                             val preview by produceState<Bitmap?>(initialValue = null, file) {
-                                value = withContext(Dispatchers.IO) {
+                                val bmp = withContext(Dispatchers.IO) {
                                     decodeScaledBitmap(file, maxDim = 512)
+                                }
+                                if (bmp == null) return@produceState
+                                try {
+                                    value = bmp
+                                    awaitDispose { }
+                                } finally {
+                                    bmp.recycle()
                                 }
                             }
                             preview?.let { bmp ->
