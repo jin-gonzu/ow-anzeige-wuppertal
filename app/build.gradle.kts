@@ -109,7 +109,7 @@ dependencies {
     // Room: lokale Datenbank für die Entwürfe (alles bleibt auf dem Gerät).
     implementation("androidx.room:room-runtime:2.7.0")
     implementation("androidx.room:room-ktx:2.7.0")
-    ksp("androidx.room:room-compiler:2.7.0")   // erzeugt Dao-/Datenbank-Code per KSP
+    ksp("androidx.room:room-compiler:2.8.5")   // erzeugt Dao-/Datenbank-Code per KSP
 
     // Google Play Services Location: FusedLocationProviderClient für den Standort.
     implementation("com.google.android.gms:play-services-location:21.3.0")
