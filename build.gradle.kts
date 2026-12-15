@@ -9,7 +9,7 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.2.10" apply false
     // KSP (Kotlin Symbol Processing) – wird vom Room-Compiler benötigt,
     // um den Datenbank-Code zur Build-Zeit zu erzeugen.
-    id("com.google.devtools.ksp") version "2.3.6" apply false
+    id("com.google.devtools.ksp") version "2.3.14" apply false
     // Compose-Compiler-Plugin – übersetzt @Composable-Funktionen.
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false
 }
