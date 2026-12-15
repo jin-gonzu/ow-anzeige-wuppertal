@@ -65,7 +65,7 @@ fun LocationCard(modifier: Modifier = Modifier) {
     ) { granted ->
         if (granted) {
             state = LocationState.Loading
-            scope.launch { fetchLocation(context, fusedClient) { state = it } }
+            scope.launch { state = fetchLocation(context, fusedClient) }
         } else {
             // Nutzer hat abgelehnt → freundliche Erklärung anzeigen.
             state = LocationState.Denied
@@ -132,7 +132,7 @@ fun LocationCard(modifier: Modifier = Modifier) {
                 onClick = {
                     if (LocationHelper.hasLocationPermission(context)) {
                         state = LocationState.Loading
-                        scope.launch { fetchLocation(context, fusedClient) { state = it } }
+                        scope.launch { state = fetchLocation(context, fusedClient) }
                     } else {
                         // Berechtigung fehlt → über den Launcher anfragen.
                         permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -149,28 +149,22 @@ fun LocationCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** Holt Koordinaten + Adresse und meldet das Ergebnis über [onResult]. */
+/** Holt Koordinaten + Adresse und meldet das Ergebnis direkt als LocationState. */
 @Suppress("MissingPermission") // Berechtigung wird vor dem Aufruf geprüft (hasLocationPermission)
 private suspend fun fetchLocation(
     context: android.content.Context,
-    fusedClient: com.google.android.gms.location.FusedLocationProviderClient,
-    onResult: (LocationState) -> Unit
-) {
-    try {
+    fusedClient: com.google.android.gms.location.FusedLocationProviderClient
+): LocationState {
+    return try {
         val location = LocationHelper.fetchCurrentLocation(fusedClient)
-        if (location == null) {
-            onResult(LocationState.Error)
-            return
-        }
+            ?: return LocationState.Error
         val address = LocationHelper.reverseGeocode(context, location)
-            onResult(
-                LocationState.Success(
-                    address = address ?: "Koordinaten: ${location.latitude}, ${location.longitude}",
-                    lat = location.latitude,
-                    lon = location.longitude
-                )
-            )
+        LocationState.Success(
+            address = address ?: "Koordinaten: ${location.latitude}, ${location.longitude}",
+            lat = location.latitude,
+            lon = location.longitude
+        )
     } catch (e: Exception) {
-        onResult(LocationState.Error)
+        LocationState.Error
     }
 }

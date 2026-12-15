@@ -14,6 +14,7 @@ import de.owanzeige.app.data.repository.TatDataRepository
 import de.owanzeige.app.data.repository.WitnessRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -37,11 +38,11 @@ class PortalViewModel(
     /** Die Kategorie, zu der die Anzeige gehören soll (null, falls unbekannt). */
     val category: Category? =
         categoryId.takeIf { it.isNotBlank() }
-            ?.let { id -> CategoryCatalog.categories.firstOrNull { it.id == id } }
+            ?.let { id -> CategoryCatalog.byId(id) }
 
     /** Der gespeicherte Entwurf (null, wenn noch nichts erfasst wurde). */
     val draft: StateFlow<DraftEntity?> =
-        repository.observeDraft(categoryId.ifBlank { "__unbekannt__" })
+        (if (categoryId.isNotBlank()) repository.observeDraft(categoryId) else flowOf(null))
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),
@@ -59,7 +60,7 @@ class PortalViewModel(
 
     /** Die Tat-/Fahrzeugdaten aus dem Foto-OCR zu dieser Kategorie (null, wenn keins). */
     val tatData: StateFlow<TatDataEntity?> =
-        tatDataRepository.observe(categoryId.ifBlank { "__unbekannt__" })
+        (if (categoryId.isNotBlank()) tatDataRepository.observe(categoryId) else flowOf(null))
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000),

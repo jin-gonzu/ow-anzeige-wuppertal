@@ -34,19 +34,24 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
 
+private val DATE_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+private val DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm")
+private val DATE_PARSER = DateTimeFormatter.ofPattern("d.M.yyyy")
+private val TIME_PARSER = DateTimeFormatter.ofPattern("H:mm")
+
 /** Formatiert Millisekunden als Datum „TT.MM.JJJJ“. */
 fun formatDate(millis: Long): String =
     Instant.ofEpochMilli(millis)
         .atZone(ZoneId.systemDefault())
         .toLocalDate()
-        .format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+        .format(DATE_FORMATTER)
 
 /** Formatiert Millisekunden als Datum + Uhrzeit „TT.MM.JJJJ HH:MM“. */
 fun formatDateTime(millis: Long): String =
     Instant.ofEpochMilli(millis)
         .atZone(ZoneId.systemDefault())
         .toLocalDateTime()
-        .format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+        .format(DATE_TIME_FORMATTER)
 
 /**
  * Parst „TT.MM.JJJJ“ oder „TT.MM.JJJJ HH:MM“ zu Millisekunden seit 1970
@@ -59,9 +64,9 @@ fun parseDateTimeOrNull(text: String): Long? {
     return try {
         val datePart = t.substringBefore(' ')
         val timePart = t.substringAfter(' ', "")
-        val date = LocalDate.parse(datePart, DateTimeFormatter.ofPattern("d.M.yyyy"))
+        val date = LocalDate.parse(datePart, DATE_PARSER)
         val time = if (timePart.contains(':')) {
-            LocalTime.parse(timePart, DateTimeFormatter.ofPattern("H:mm"))
+            LocalTime.parse(timePart, TIME_PARSER)
         } else {
             LocalTime.MIDNIGHT
         }

@@ -50,6 +50,10 @@ object OcrParser {
         "PKW", "LKW", "Motorrad", "Motorroller", "Roller", "Fahrrad", "E-Scooter", "Bus", "Anhänger"
     )
 
+    private val brandRegexes = brands.associateWith { Regex("\\b$it\\b", RegexOption.IGNORE_CASE) }
+    private val colorRegexes = colors.associateWith { Regex("\\b$it\\b", RegexOption.IGNORE_CASE) }
+    private val vehicleTypeRegexes = vehicleTypes.associateWith { Regex("\\b$it\\b", RegexOption.IGNORE_CASE) }
+
     /** Zerlegt den OCR-Text in Zeilen und wertet jede Heuristik aus. */
     fun parse(rawText: String): ParsedTatData {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotBlank() }
@@ -74,9 +78,9 @@ object OcrParser {
         }
 
         // Fahrzeugart, Hersteller, Farbe: erstes passendes Wort.
-        val fahrzeugArt = vehicleTypes.firstOrNull { Regex("\\b$it\\b", RegexOption.IGNORE_CASE).containsMatchIn(rawText) } ?: ""
-        val hersteller = brands.firstOrNull { Regex("\\b$it\\b", RegexOption.IGNORE_CASE).containsMatchIn(rawText) } ?: ""
-        val farbe = colors.firstOrNull { Regex("\\b$it\\b", RegexOption.IGNORE_CASE).containsMatchIn(rawText) } ?: ""
+        val fahrzeugArt = vehicleTypes.firstOrNull { vehicleTypeRegexes[it]?.containsMatchIn(rawText) == true } ?: ""
+        val hersteller = brands.firstOrNull { brandRegexes[it]?.containsMatchIn(rawText) == true } ?: ""
+        val farbe = colors.firstOrNull { colorRegexes[it]?.containsMatchIn(rawText) == true } ?: ""
 
         // Tatbestand: Zeile mit „Tatbestand“, sonst die längste Textzeile als Schätzung.
         val tatbestand = lines.firstOrNull { it.contains("tatbestand", ignoreCase = true) }

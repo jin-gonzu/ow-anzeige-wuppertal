@@ -9,10 +9,9 @@ import de.owanzeige.app.data.model.Category
 import de.owanzeige.app.data.local.checkedIndices
 import de.owanzeige.app.data.repository.DraftRepository
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -45,47 +44,43 @@ class CategoryViewModel(
             "Kategorie-ID fehlt in der Navigation"
         })
 
-    private val _checked = MutableStateFlow(setOf<Int>())
-    private val _notes = MutableStateFlow("")
-    private val _freeText = MutableStateFlow("")
-    private val _updatedAt = MutableStateFlow<Long?>(null)
+    private val _uiState = MutableStateFlow(CategoryUiState())
 
     /** Kombinierter UI-Zustand für den Screen. */
-    val uiState: StateFlow<CategoryUiState> = combine(
-        _checked, _notes, _freeText, _updatedAt
-    ) { checked, notes, freeText, updatedAt ->
-        CategoryUiState(checked, notes, freeText, updatedAt)
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = CategoryUiState()
-    )
+    val uiState: StateFlow<CategoryUiState> = _uiState.asStateFlow()
 
     init {
         // Sobald der Screen offen ist, gespeicherten Entwurf aus der Datenbank laden.
         viewModelScope.launch {
             repository.observeDraft(category.id).collect { draft ->
-                _checked.value = draft?.checkedIndices() ?: emptySet()
-                _notes.value = draft?.notes ?: ""
-                _freeText.value = draft?.freeText ?: ""
-                _updatedAt.value = draft?.updatedAt
+                _uiState.update { current ->
+                    current.copy(
+                        checked = draft?.checkedIndices() ?: emptySet(),
+                        notes = draft?.notes ?: "",
+                        freeText = draft?.freeText ?: "",
+                        updatedAt = draft?.updatedAt
+                    )
+                }
             }
         }
     }
 
     /** Hakt einen Checklistenpunkt ab bzw. wieder ab und speichert lokal. */
     fun toggleItem(index: Int) {
-        _checked.value = if (index in _checked.value) {
-            _checked.value - index
-        } else {
-            _checked.value + index
+        _uiState.update { current ->
+            val nextChecked = if (index in current.checked) {
+                current.checked - index
+            } else {
+                current.checked + index
+            }
+            current.copy(checked = nextChecked)
         }
         save()
     }
 
     /** Aktualisiert die Textnotizen und speichert lokal. */
     fun onNotesChange(text: String) {
-        _notes.value = text
+        _uiState.update { it.copy(notes = text) }
         save()
     }
 
@@ -96,15 +91,16 @@ class CategoryViewModel(
      * wir dann einen Netzwerk-Call – aktuell bleibt alles lokal auf dem Gerät.
      */
     fun onFreeTextChange(text: String) {
-        _freeText.value = text
+        _uiState.update { it.copy(freeText = text) }
         save()
     }
 
     /** Schreibt den aktuellen Stand in die lokale Room-Datenbank. */
     private fun save() {
         viewModelScope.launch {
-            repository.save(category.id, _checked.value, _notes.value, _freeText.value)
-            _updatedAt.value = System.currentTimeMillis()
+            val s = _uiState.value
+            repository.save(category.id, s.checked, s.notes, s.freeText)
+            _uiState.update { it.copy(updatedAt = System.currentTimeMillis()) }
         }
     }
 }

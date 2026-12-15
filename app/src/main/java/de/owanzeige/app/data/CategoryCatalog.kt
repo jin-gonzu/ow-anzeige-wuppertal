@@ -255,7 +255,9 @@ object CategoryCatalog {
         )
     )
 
+    private val byIdMap: Map<String, Category> by lazy { categories.associateBy { it.id } }
+
     /** Sucht eine Kategorie anhand ihrer ID (z. B. aus der Navigation). */
     fun byId(id: String): Category =
-        categories.first { it.id == id }
+        byIdMap[id] ?: categories.first { it.id == id }
 }

@@ -22,8 +22,12 @@ object NotesFormatter {
      * Alles ist UTF-8, aber manche serverseitigen Validierungen akzeptieren
      * nur ASCII – dann ist diese Variante die funktionierende Kopie.
      */
-    fun String.toAsciiSafe(): String =
-        map { umlautMap[it] ?: it.toString() }.joinToString("")
+    fun String.toAsciiSafe(): String = buildString(length) {
+        for (ch in this@toAsciiSafe) {
+            val replacement = umlautMap[ch]
+            if (replacement != null) append(replacement) else append(ch)
+        }
+    }
 
     /**
      * @param asciiSafe wenn true, werden Umlaute/ß ersetzt (ß → ss usw.)
