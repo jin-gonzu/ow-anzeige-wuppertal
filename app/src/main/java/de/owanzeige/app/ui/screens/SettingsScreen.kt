@@ -20,11 +20,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.owanzeige.app.update.UpdateManager
 import kotlinx.coroutines.launch
 
@@ -41,7 +41,7 @@ fun SettingsScreen(
     updateManager: UpdateManager
 ) {
     val scope = rememberCoroutineScope()
-    val updateState by updateManager.state.collectAsState()
+    val updateState by updateManager.state.collectAsStateWithLifecycle()
     val appVersion = updateManager.currentAppVersion()
 
     Scaffold(

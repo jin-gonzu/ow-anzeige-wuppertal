@@ -18,9 +18,8 @@ import de.owanzeige.app.util.PhotoMetadata
 import de.owanzeige.app.util.VehicleColorEstimator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -70,19 +69,11 @@ class TatDataViewModel(
     private val categoryId: String = checkNotNull(savedStateHandle["categoryId"])
 
     private val _uiState = MutableStateFlow(TatUiState())
-    val uiState: StateFlow<TatUiState> = _uiState.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = TatUiState()
-    )
+    val uiState: StateFlow<TatUiState> = _uiState.asStateFlow()
 
     /** Alle Fotos des Vorgangs, erstes (Haupt-)Foto zuerst. */
     private val _photos = MutableStateFlow<List<TatPhotoEntity>>(emptyList())
-    val photos: StateFlow<List<TatPhotoEntity>> = _photos.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = emptyList()
-    )
+    val photos: StateFlow<List<TatPhotoEntity>> = _photos.asStateFlow()
 
     init {
         viewModelScope.launch {

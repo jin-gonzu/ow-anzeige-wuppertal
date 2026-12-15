@@ -1,7 +1,6 @@
 package de.owanzeige.app.ui.components
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -207,7 +206,7 @@ fun PhotoCaptureCard(
                             // den Speicherdruck.
                             val preview by produceState<Bitmap?>(initialValue = null, file) {
                                 val bmp = withContext(Dispatchers.IO) {
-                                    decodeScaledBitmap(file, maxDim = 512)
+                                    de.owanzeige.app.util.PhotoCompressor.decodeScaledBitmap(file, maxDim = 512)
                                 }
                                 if (bmp == null) return@produceState
                                 try {
@@ -275,29 +274,7 @@ fun PhotoCaptureCard(
     }
 }
 
-/**
- * Dekodiert ein Foto speicherschonend für die Vorschau: Erst werden nur die
- * Bildmaße gelesen (inJustDecodeBounds), dann wird die eigentliche Dekodierung
- * per inSampleSize so verkleinert, dass die längste Seite maxDim Pixel nicht
- * überschreitet. Verhindert Out-of-Memory bei großen Kamera-Fotos.
- *
- * @param file   die Bilddatei im app-privaten Dauerspeicher
- * @param maxDim maximale Kantenlänge der dekodierten Vorschau in Pixeln
- * @return skaliertes Bitmap oder null, falls die Datei nicht lesbar ist
- */
-private fun decodeScaledBitmap(file: File, maxDim: Int): Bitmap? {
-    if (!file.exists()) return null
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(file.absolutePath, bounds)
-    var sample = 1
-    while (bounds.outWidth / sample > maxDim || bounds.outHeight / sample > maxDim) {
-        sample *= 2
-    }
-    return BitmapFactory.decodeFile(
-        file.absolutePath,
-        BitmapFactory.Options().apply { inSampleSize = sample }
-    )
-}
+
 
 /**
  * Filterbare Kombi-Box mit Tatbestand-Vorschlägen aus dem Katalog

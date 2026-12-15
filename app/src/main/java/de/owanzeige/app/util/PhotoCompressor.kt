@@ -67,7 +67,7 @@ object PhotoCompressor {
         try {
             for (step in stepSequence()) {
                 val temp = File(file.parentFile, "${file.name}.tmp")
-                val bitmap = decodeScaled(file, step.maxDim) ?: continue
+                val bitmap = decodeScaledBitmap(file, step.maxDim) ?: continue
                 val rotated = applyExifOrientation(file, bitmap)
                 // use: Bitmap.compress schließt den Stream NICHT selbst – ohne
                 // use würde bei jedem Komprimierungsschritt ein File-Descriptor
@@ -103,7 +103,8 @@ object PhotoCompressor {
      * hat (inSampleSize-Verkleinerung – verhindert Out-of-Memory bei
      * Kamera-Fotos mit mehreren tausend Pixeln Kantenlänge).
      */
-    private fun decodeScaled(file: File, maxDim: Int): Bitmap? {
+    fun decodeScaledBitmap(file: File, maxDim: Int): Bitmap? {
+        if (!file.exists()) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null

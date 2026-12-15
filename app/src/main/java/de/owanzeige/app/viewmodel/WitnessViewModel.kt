@@ -6,9 +6,9 @@ import androidx.lifecycle.viewModelScope
 import de.owanzeige.app.data.local.WitnessEntity
 import de.owanzeige.app.data.repository.WitnessRepository
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
@@ -38,26 +38,23 @@ class WitnessViewModel(application: Application) : AndroidViewModel(application)
     private val _uiState = MutableStateFlow(WitnessUiState())
 
     /** Kombinierter UI-Zustand für den Screen. */
-    val uiState: StateFlow<WitnessUiState> =
-        _uiState.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = WitnessUiState()
-        )
+    val uiState: StateFlow<WitnessUiState> = _uiState.asStateFlow()
 
     init {
         // Sobald der Screen offen ist, gespeicherte Zeugendaten aus der Datenbank laden.
         viewModelScope.launch {
             repository.observeWitness().collect { witness ->
-                _uiState.value = WitnessUiState(
-                    familienname = witness?.familienname ?: "",
-                    vorname = witness?.vorname ?: "",
-                    geburtsdatum = witness?.geburtsdatum ?: "",
-                    plz = witness?.plz ?: "",
-                    ort = witness?.ort ?: "",
-                    strasseHausnummer = witness?.strasseHausnummer ?: "",
-                    updatedAt = witness?.updatedAt?.takeIf { it > 0L }
-                )
+                _uiState.update { current ->
+                    current.copy(
+                        familienname = witness?.familienname ?: "",
+                        vorname = witness?.vorname ?: "",
+                        geburtsdatum = witness?.geburtsdatum ?: "",
+                        plz = witness?.plz ?: "",
+                        ort = witness?.ort ?: "",
+                        strasseHausnummer = witness?.strasseHausnummer ?: "",
+                        updatedAt = witness?.updatedAt?.takeIf { it > 0L }
+                    )
+                }
             }
         }
     }
@@ -76,7 +73,7 @@ class WitnessViewModel(application: Application) : AndroidViewModel(application)
 
     /** Aktualisiert ein Feld und speichert den Stand lokal. */
     private fun update(transform: (WitnessUiState) -> WitnessUiState) {
-        _uiState.value = transform(_uiState.value)
+        _uiState.update(transform)
         save()
     }
 
@@ -94,7 +91,7 @@ class WitnessViewModel(application: Application) : AndroidViewModel(application)
                     strasseHausnummer = s.strasseHausnummer
                 )
             )
-            _uiState.value = s.copy(updatedAt = System.currentTimeMillis())
+            _uiState.update { it.copy(updatedAt = System.currentTimeMillis()) }
         }
     }
 }

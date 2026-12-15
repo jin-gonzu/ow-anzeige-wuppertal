@@ -31,7 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.owanzeige.app.data.local.hasAnyData
 import de.owanzeige.app.ui.components.CardPager
@@ -86,9 +86,9 @@ fun PortalScreen(
 
     // Kategorie + gespeicherter Entwurf (Notizen) + Zeugendaten + Tatdaten für die Karten.
     val category = viewModel.category
-    val draft by viewModel.draft.collectAsState()
-    val witness by viewModel.witness.collectAsState()
-    val tatData by viewModel.tatData.collectAsState()
+    val draft by viewModel.draft.collectAsStateWithLifecycle()
+    val witness by viewModel.witness.collectAsStateWithLifecycle()
+    val tatData by viewModel.tatData.collectAsStateWithLifecycle()
     var notesExpanded by remember { mutableStateOf(true) }
     var witnessExpanded by remember { mutableStateOf(true) }
     var tatExpanded by remember { mutableStateOf(true) }

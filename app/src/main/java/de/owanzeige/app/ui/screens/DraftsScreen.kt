@@ -20,10 +20,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.owanzeige.app.data.model.DraftUiModel
 import de.owanzeige.app.util.DateFormatter
@@ -41,7 +41,7 @@ fun DraftsScreen(
     onDraftClick: (String) -> Unit,
     viewModel: DraftsViewModel = viewModel()
 ) {
-    val drafts by viewModel.drafts.collectAsState()
+    val drafts by viewModel.drafts.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
