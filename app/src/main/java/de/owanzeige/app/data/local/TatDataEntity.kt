@@ -54,4 +54,5 @@ fun TatDataEntity.toFieldPairs(): List<Pair<String, String>> = listOf(
 
 /** true, wenn mindestens eines der Tat-Felder ausgefüllt ist. */
 fun TatDataEntity.hasAnyData(): Boolean =
-    toFieldPairs().any { (_, value) -> value.isNotBlank() }
+    adresse.isNotBlank() || tatzeit.isNotBlank() || fahrzeugArt.isNotBlank() ||
+            hersteller.isNotBlank() || farbe.isNotBlank() || kennzeichen.isNotBlank() || tatbestand.isNotBlank()

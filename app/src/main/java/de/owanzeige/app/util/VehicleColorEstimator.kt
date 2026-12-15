@@ -1,7 +1,6 @@
 package de.owanzeige.app.util
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import java.io.File
 
 /**
@@ -48,7 +47,7 @@ object VehicleColorEstimator {
      *         Mehrheit erkannt wurde oder die Datei nicht lesbar ist
      */
     fun estimateFromFile(file: File): String? {
-        val bitmap = decodeSmall(file) ?: return null
+        val bitmap = PhotoCompressor.decodeScaledBitmap(file, DECODE_MAX_DIM) ?: return null
         val result = estimateFromBitmap(bitmap)
         bitmap.recycle()
         return result
@@ -172,20 +171,5 @@ object VehicleColorEstimator {
             else -> 60.0 * (((r - g) / delta) + 4.0)
         }
         return if (h < 0) h + 360.0 else h
-    }
-
-    /** Dekodiert die Datei klein skaliert (inSampleSize) – reicht für die Farbschätzung. */
-    private fun decodeSmall(file: File): Bitmap? {
-        if (!file.exists()) return null
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.absolutePath, bounds)
-        var sample = 1
-        while (bounds.outWidth / sample > DECODE_MAX_DIM || bounds.outHeight / sample > DECODE_MAX_DIM) {
-            sample *= 2
-        }
-        return BitmapFactory.decodeFile(
-            file.absolutePath,
-            BitmapFactory.Options().apply { inSampleSize = sample }
-        )
     }
 }

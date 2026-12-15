@@ -56,4 +56,5 @@ fun WitnessEntity.toFieldPairs(): List<Pair<String, String>> = listOf(
 
 /** true, wenn mindestens eines der Zeugenfelder ausgefüllt ist. */
 fun WitnessEntity.hasAnyData(): Boolean =
-    toFieldPairs().any { (_, value) -> value.isNotBlank() }
+    familienname.isNotBlank() || vorname.isNotBlank() || geburtsdatum.isNotBlank() ||
+            plz.isNotBlank() || ort.isNotBlank() || strasseHausnummer.isNotBlank()

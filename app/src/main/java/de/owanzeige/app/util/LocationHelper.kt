@@ -14,6 +14,7 @@ import com.google.android.gms.location.Priority
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.coroutines.resume
 
@@ -75,23 +76,25 @@ object LocationHelper {
     suspend fun reverseGeocode(context: Context, location: Location): String? =
         withContext(Dispatchers.IO) {
             try {
-                val geocoder = Geocoder(context, Locale.GERMANY)
-                val address: Address? =
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        suspendCancellableCoroutine { cont ->
+                withTimeoutOrNull(5000L) {
+                    val geocoder = Geocoder(context, Locale.GERMANY)
+                    val address: Address? =
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            suspendCancellableCoroutine { cont ->
+                                geocoder.getFromLocation(
+                                    location.latitude, location.longitude, 1
+                                ) { addresses ->
+                                    cont.resume(addresses.firstOrNull())
+                                }
+                            }
+                        } else {
+                            @Suppress("DEPRECATION")
                             geocoder.getFromLocation(
                                 location.latitude, location.longitude, 1
-                            ) { addresses ->
-                                cont.resume(addresses.firstOrNull())
-                            }
+                            )?.firstOrNull()
                         }
-                    } else {
-                        @Suppress("DEPRECATION")
-                        geocoder.getFromLocation(
-                            location.latitude, location.longitude, 1
-                        )?.firstOrNull()
-                    }
-                address?.toAddressLine()
+                    address?.toAddressLine()
+                }
             } catch (e: Exception) {
                 // Geocoder braucht u. U. Netzwerk – bei Fehler null zurückgeben.
                 null
